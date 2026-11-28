@@ -311,3 +311,7 @@ The app is then in `dist\Job Tracker\`. The same command on a Mac builds a Mac v
 ## Credits
 
 The Claude mark in the top bar is from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT).
+
+## Licence
+
+MIT: see [LICENSE](LICENSE). The Claude mark is under its own MIT licence (see Credits).
