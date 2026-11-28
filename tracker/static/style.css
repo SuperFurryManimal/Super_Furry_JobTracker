@@ -976,3 +976,55 @@ details.split-section > summary { list-style: revert; }
 /* Latest fit rating next to the Claude icon in lists */
 .ai-done { white-space: nowrap; }
 .fit-tag.pill { font-size: .72rem; padding: .05rem .45rem; margin-left: .3rem; vertical-align: .1em; }
+
+/* --- Awooga: a classic message-board look ------------------------------------------------------ */
+[data-theme="awooga"] {
+  --bg: #ebeef2; --surface: #fff; --text: #262a30; --muted: #6b717a; --border: #e1e4e9;
+  --accent: #2c4182; --accent-text: #fff; --link: #2a4585; --hover: #f5f7fa; --mark: #fff1a8; --danger: #c0392b;
+  --warn: #8a4f00; --warn-bg: #fdf0dd; --info: #2a4585; --info-bg: #e9eff8; --good: #2e7d4f; --good-bg: #e3f3e8;
+  --topbar-bg: #2f4486; --topbar-text: #fff; --radius: 3px; --radius-sm: 3px; --shadow: 0 1px 2px rgba(20, 30, 60, .05);
+  --font: Lato, "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif; --head-weight: 700;
+  --aw-bright: #3b7ddd;
+}
+/* Two-tier header: the wordmark on top, the menu underneath, lined up with the page */
+[data-theme="awooga"] .topbar { flex-direction: column; align-items: flex-start; gap: .55rem; border-bottom: 0;
+  padding: 1.35rem max(1.5rem, calc((100% - 1480px) / 2 + 1.5rem)) .75rem; }
+[data-theme="awooga"] .brand { font-size: 2.3rem; font-weight: 900; letter-spacing: -.035em; line-height: 1; color: #fff; }
+[data-theme="awooga"] .brand:hover { text-decoration: none; }
+[data-theme="awooga"] .topbar nav { gap: 1.6rem; width: 100%; }
+[data-theme="awooga"] .topbar nav > a:not(.btn), [data-theme="awooga"] .topbar .menu summary { color: rgba(255, 255, 255, .82); font-size: .95rem; }
+[data-theme="awooga"] .topbar nav > a:not(.btn):hover, [data-theme="awooga"] .topbar .menu summary:hover { color: #fff; text-decoration: none; }
+[data-theme="awooga"] .topbar .menu summary::after { color: #fff; opacity: .75; }
+[data-theme="awooga"] .topbar .btn.primary { margin-left: auto; background: transparent; border-color: transparent; font-weight: 700; padding-inline: .2rem; }
+[data-theme="awooga"] .topbar .btn.primary:hover { filter: none; text-decoration: underline; }
+/* Page titles and cards */
+[data-theme="awooga"] h1 { font-size: 1.85rem; letter-spacing: -.01em; }
+[data-theme="awooga"] .card, [data-theme="awooga"] .table-wrap { border-color: var(--border); }
+[data-theme="awooga"] .card h2 { font-size: 1.15rem; }
+/* Buttons: navy for the main action, pale blue like "Follow", small ones in bordered capitals like "Sort by" */
+[data-theme="awooga"] .btn { background: #e9eff8; border-color: transparent; color: var(--link); font-weight: 600; }
+[data-theme="awooga"] .btn:hover { background: #dde6f4; }
+[data-theme="awooga"] .btn.primary { background: var(--accent); color: #fff; padding-inline: 1.3rem; }
+[data-theme="awooga"] .btn.primary:hover { background: #24376f; filter: none; }
+[data-theme="awooga"] .btn.ghost { background: transparent; }
+[data-theme="awooga"] .btn.danger { color: var(--danger); }
+[data-theme="awooga"] .btn.small { background: #fff; border: 1px solid #d9dde3; color: var(--text); font-size: .72rem;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .02em; padding: .3rem .6rem; }
+[data-theme="awooga"] .btn.small.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* The list/table switch: white segments, the current one bright blue */
+[data-theme="awooga"] .viewswitch { border-color: #dfe3e8; border-radius: 2px; }
+[data-theme="awooga"] .viewswitch a { color: var(--link); font-weight: 600; }
+[data-theme="awooga"] .viewswitch a[aria-current] { background: var(--aw-bright); color: #fff; }
+/* Topic-list tables: roomy rows, bold navy titles, a light toolbar for the headings */
+[data-theme="awooga"] .apps th { background: #f7f8fa; color: #4a4f57; font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+[data-theme="awooga"] .apps th, [data-theme="awooga"] .apps td { padding: .95rem 1.1rem; }
+[data-theme="awooga"] .apps a.role, [data-theme="awooga"] a.role { color: var(--link); font-weight: 700; }
+[data-theme="awooga"] .apps tbody tr:hover { background: #f8f9fb; }
+[data-theme="awooga"] .pill { border-radius: 3px; }
+[data-theme="awooga"] input:focus, [data-theme="awooga"] select:focus, [data-theme="awooga"] textarea:focus {
+  border-color: var(--aw-bright); box-shadow: 0 0 0 3px rgba(59, 125, 221, .18); outline: none; }
+.theme-swatch[data-theme="awooga"] { background: #ebeef2; }
+.theme-swatch[data-theme="awooga"] .sw-bar { background: #2f4486; border-bottom: 0; }
+.theme-swatch[data-theme="awooga"] .sw-card { border-radius: 2px; }
+.theme-swatch[data-theme="awooga"] .sw-head { font-weight: 900; letter-spacing: -.03em; color: #2a4585; }
+.theme-swatch[data-theme="awooga"] .sw-btn { background: #2c4182; border-radius: 2px; }

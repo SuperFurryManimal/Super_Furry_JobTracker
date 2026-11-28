@@ -28,6 +28,8 @@ THEMES = {
     "clear": ("Clear", "High contrast: black on white, bigger text, underlined links and thick borders."),
     "terracotta": ("Terracotta", "Clay top bar, warm sand and Futura headings."),
     "graphite": ("Graphite", "Always dark and compact: smaller text, tighter rows and an amber accent."),
+    "awooga": ("Awooga", "Message-board style: a navy header with a big bold wordmark, a grey page, square white cards "
+                         "and navy titles and buttons."),
     "starbase": ("Starbase", "LCARS-style: a curved frame on black, pill buttons and condensed capitals. "
                              "Adds a Console button that keeps the app full screen."),
     "phosphor": ("Phosphor", "A monochrome green terminal: wireframe lines on a faint grid, glow and scanlines, all in SF Mono. "

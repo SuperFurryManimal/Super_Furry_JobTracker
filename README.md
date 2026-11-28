@@ -10,7 +10,7 @@ For each role you apply to, it keeps:
 - every document you sent or received
 - recruiter and hiring manager contacts
 
-It also has a Today list of what needs doing, a drag-and-drop board, job search across UK job boards, email import from Gmail, Claude fit ratings with tailored CVs and cover letters, and 18 themes.
+It also has a Today list of what needs doing, a drag-and-drop board, job search across UK job boards, email import from Gmail, Claude fit ratings with tailored CVs and cover letters, and 19 themes.
 
 **Made for UK job hunting.** The job search covers UK job boards and UK-friendly remote roles, and leans towards IT jobs (you can change the search terms). Everything else works for any job, anywhere.
 
