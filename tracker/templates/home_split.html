@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ selected.title if selected else 'Applications' }}{% endblock %}
+
+{% macro row(a) -%}
+<a class="split-row" href="{{ url_for('main.index', view='split', id=a.id) }}"{% if selected and selected.id == a.id %} aria-current="true"{% endif %}>
+  <span class="split-row-top">
+    <span class="role">{{ a.title }}</span>
+    <span class="cue">
+      {%- if a.status == 'Saved' and a.days_left is not none and 0 <= a.days_left <= 7 %}<span class="warn-text">Closes {{ 'today' if a.days_left == 0 else 'in ' ~ m.days(a.days_left) }}</span>
+      {%- elif a.status in ['Applied', 'Screening', 'Interview'] and a.days_in_stage >= chase_days %}<span class="info-text">{{ a.days_in_stage }} days quiet</span>
+      {%- elif a.date_applied and a.status != 'Saved' %}{{ a.status }} {{ a.date_applied | short_date }}
+      {%- else %}Added {{ a.date_added | short_date }}{% endif -%}
+    </span>
+  </span>
+  <span class="muted small">{{ a.company }}{% if a.location %} · {{ a.location | truncate(32, True, '…') }}{% endif %}</span>
+</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="home-head">
+  <h1 class="sr-only">Applications</h1>
+  {{ m.view_switch(view) }}
+</div>
+
+<div class="split">
+  <aside class="split-list card" data-split-list aria-label="Applications">
+    <form method="get" action="{{ url_for('main.index') }}" class="split-search">
+      <input type="hidden" name="view" value="table">
+      <label class="sr-only" for="split-q">Search applications</label>
+      <input id="split-q" type="search" name="q" placeholder="Search all applications">
+    </form>
+    {% for sec in sections if sec.rows %}
+      {% if sec.collapsed %}
+      <details class="split-section">
+        <summary class="split-section-head">{{ sec.name }} · {{ sec.rows | length }}</summary>
+        {% for a in sec.rows %}{{ row(a) }}{% endfor %}
+      </details>
+      {% else %}
+      <div class="split-section">
+        <h2 class="split-section-head">{{ sec.name }} · {{ sec.rows | length }}</h2>
+        {% for a in sec.rows %}{{ row(a) }}{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </aside>
+
+  {% if selected %}
+  {% set a = selected %}
+  {% set step = next_step(a) %}
+  <section class="split-main" aria-label="Selected application">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">{{ a.company }}{% if a.location %} · {{ a.location }}{% endif %}</p>
+        <h2 class="split-title">{{ a.title }}{% if a.is_example %} <span class="tag">example</span>{% endif %}</h2>
+      </div>
+      <div class="head-actions">
+        {% if a.advert_url %}<a class="btn" href="{{ a.advert_url }}" target="_blank" rel="noopener noreferrer">Open advert</a>{% endif %}
+        <a class="btn" href="{{ url_for('main.edit_application', app_id=a.id) }}">Edit</a>
+        <a class="btn ghost" href="{{ url_for('main.detail', app_id=a.id) }}">Full record</a>
+      </div>
+    </div>
+
+    <div class="next-banner tone-{{ step.tone }}">
+      <span><strong>Next:</strong> {{ step.text }}</span>
+      {% if step.action == 'applied' %}{{ m.status_button(a, 'Applied', 'Mark applied', 'btn small primary') }}
+      {% elif step.action == 'followup' %}{{ m.post_button(url_for('main.follow_up', app_id=a.id), 'Log follow-up', 'btn small primary') }}
+      {% elif step.action == 'archive' %}{{ m.status_button(a, 'Archived', 'Archive', 'btn small primary') }}{% endif %}
+    </div>
+
+    <ol class="stepper" aria-label="Progress">
+      {% set cur = pipeline.index(a.status) if a.status in pipeline else -1 %}
+      {% for s in pipeline %}
+      <li class="{{ 'done' if loop.index0 < cur }}{{ 'current' if loop.index0 == cur }}"{% if loop.index0 == cur %} aria-current="step"{% endif %}>
+        <span class="step-name">{{ s }}</span><span class="step-date">{{ reached[s] | short_date if reached.get(s) else '—' }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="row move-row">
+      {% if a.status not in pipeline %}{{ m.pill(a.status) }}{% endif %}
+      {% if 0 <= cur < pipeline | length - 1 %}{{ m.status_button(a, pipeline[cur + 1], 'Move to ' ~ pipeline[cur + 1]) }}{% endif %}
+      {% for s in ['Rejected', 'Not for me'] if s != a.status %}{{ m.status_button(a, s, s, 'btn small ghost') }}{% endfor %}
+      {{ m.snooze_button(a, 3, 'Snooze 3 days') }}
+    </div>
+
+    <div class="tabs" data-tabs>
+      <div class="tablist" role="tablist" aria-label="Record sections" hidden>
+        <button type="button" role="tab" aria-controls="tab-overview" aria-selected="true">Overview</button>
+        <button type="button" role="tab" aria-controls="tab-claude" aria-selected="false">Claude</button>
+        <button type="button" role="tab" aria-controls="tab-files" aria-selected="false">Files · {{ files | length }}</button>
+        <button type="button" role="tab" aria-controls="tab-activity" aria-selected="false">Activity</button>
+      </div>
+
+      <section class="tabpanel" id="tab-overview" role="tabpanel">
+        <div class="split-grid">
+          <div class="card">
+            <h3 class="lbl">Key facts</h3>
+            <dl class="facts compact">
+              <dt>Salary</dt><dd>{{ a.salary or '—' }}</dd>
+              <dt>Closes</dt><dd>{% if a.deadline %}<span class="{{ 'warn-text' if a.days_left is not none and 0 <= a.days_left <= 7 }}">{{ a.deadline | nice_date }}{% if a.days_left is not none and a.days_left >= 0 %} · {{ 'today' if a.days_left == 0 else 'in ' ~ m.days(a.days_left) }}{% endif %}</span>{% else %}—{% endif %}</dd>
+              <dt>Applied</dt><dd>{{ a.date_applied | nice_date or '—' }}</dd>
+              <dt>Added</dt><dd>{{ a.date_added | nice_date }}</dd>
+              <dt>Source</dt><dd>{{ a.source or '—' }}</dd>
+              <dt>Track</dt><dd>{{ TRACK_LABELS[a.track] }}</dd>
+              {% if contacts %}<dt>Contacts</dt><dd>{{ contacts | map(attribute='name') | join(', ') }}</dd>{% endif %}
+            </dl>
+          </div>
+          <form class="card stack" method="post" action="{{ url_for('main.save_notes', app_id=a.id) }}">
+            <label for="split-notes" class="lbl">Notes</label>
+            <textarea id="split-notes" name="notes" rows="7">{{ a.notes }}</textarea>
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip("?") }}">
+            <div><button class="btn small">Save notes</button></div>
+          </form>
+        </div>
+        {% if a.job_description %}
+        <details class="card jd-peek">
+          <summary class="lbl">Job description</summary>
+          <div class="jd">{{ a.job_description }}</div>
+        </details>
+        {% endif %}
+      </section>
+
+      <section class="tabpanel card" id="tab-claude" role="tabpanel">
+        <h3 class="lbl claude-head">{{ m.claude_mark("") }} Claude</h3>
+        {% if a.draft_id %}
+          <p>Fit analysis, tailored CV and cover letter are saved for this role.</p>
+          <div class="row">
+            <a class="btn primary" href="{{ url_for('main.detail', app_id=a.id) }}#tailor">Open analysis and drafts</a>
+            <a class="btn" href="{{ url_for('ai.download_pack', draft_id=a.draft_id) }}">Download application pack</a>
+            <a class="btn ghost" href="{{ url_for('ai.download_analysis', draft_id=a.draft_id) }}">Analysis (.docx)</a>
+          </div>
+        {% elif a.job_description %}
+          <p class="muted">Claude hasn’t looked at this role yet. It compares the saved job description with your master CV.</p>
+          <a class="btn primary" href="{{ url_for('main.detail', app_id=a.id) }}#tailor">Run analysis and drafts</a>
+        {% else %}
+          <p class="muted">Save the job description first so Claude has something to compare your CV with.</p>
+          <a class="btn" href="{{ url_for('main.edit_application', app_id=a.id) }}">Add job description</a>
+        {% endif %}
+      </section>
+
+      <section class="tabpanel card" id="tab-files" role="tabpanel">
+        <h3 class="lbl">Files and links</h3>
+        {% if files %}
+        <ul class="files">
+          {% for f in files %}
+          <li><span class="fmain">
+            {% if f.kind == 'link' %}<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.label }}</a>
+            {% else %}<a href="{{ url_for('main.preview_attachment', attachment_id=f.id) }}" target="_blank">{{ f.label }}</a>
+              <span class="muted small">{{ f.size_bytes | filesize }} · {{ f.added_at | short_date }}</span>{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="muted">Nothing attached yet.</p>{% endif %}
+        <a class="btn small" href="{{ url_for('main.detail', app_id=a.id) }}#attachments">Add files</a>
+      </section>
+
+      <section class="tabpanel card" id="tab-activity" role="tabpanel">
+        <h3 class="lbl">Activity</h3>
+        <ol class="timeline">
+          {% for h in history | reverse %}
+          <li>{{ m.pill(h.status) }} <span class="when muted">{{ h.changed_on | nice_date }}</span>{% if h.note %}<span class="small">{{ h.note }}</span>{% endif %}</li>
+          {% endfor %}
+        </ol>
+        <p><a class="btn small" href="{{ url_for('main.detail', app_id=a.id) }}#contacts">Contacts and backdated changes</a></p>
+      </section>
+    </div>
+    <p class="muted small keys-hint">↑ and ↓ move through the list.</p>
+  </section>
+  {% else %}
+  <section class="split-main empty">
+    <p>No applications yet.</p>
+    <a class="btn primary" href="{{ url_for('main.new_application') }}">Add your first one</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

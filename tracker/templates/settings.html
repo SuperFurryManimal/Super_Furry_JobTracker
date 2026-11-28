@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="subtitle">How the app looks and what the home page shows. Claude and email settings live on their own pages.</p>
+  </div>
+</div>
+
+<form class="settings form" method="post" action="{{ url_for('main.save_settings') }}">
+  <fieldset class="card">
+    <legend>Home page</legend>
+    <p class="hint">What you see when you open the app. The others stay one click away in the switcher at the top of the page.</p>
+    <div class="choices">
+      {% for key, (label, desc) in LAYOUTS.items() %}
+      <label class="choice">
+        <input type="radio" name="layout" value="{{ key }}" {{ 'checked' if prefs.layout == key }}>
+        <span class="choice-body">
+          <span class="layout-thumb layout-{{ key }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <strong>{{ label }}</strong>
+          <span class="hint">{{ desc }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Theme</legend>
+    <p class="hint">Colours, type and corners across every page.</p>
+    <div class="choices">
+      {% for key, (label, desc) in THEMES.items() %}
+      <label class="choice">
+        <input type="radio" name="theme" value="{{ key }}" {{ 'checked' if prefs.theme == key }}>
+        <span class="choice-body">
+          <span class="theme-swatch" data-theme="{{ key }}" aria-hidden="true">
+            <span class="sw-bar"></span>
+            <span class="sw-card"><span class="sw-head">Aa</span><span class="sw-line"></span><span class="sw-btn"></span></span>
+          </span>
+          <strong>{{ label }}</strong>
+          <span class="hint">{{ desc }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Today and Board</legend>
+    <div class="grid two">
+      <label>Move applications to “Chase up” after
+        <select name="chase_days">
+          {% for n in chase_choices %}<option value="{{ n }}" {{ 'selected' if prefs.chase_days == n }}>{{ n }} days with no change</option>{% endfor %}
+        </select>
+        <span class="hint">Counts from the last status change. Logging a follow-up hides it for the same length of time.</span>
+      </label>
+      <label>Board rows
+        <select name="board_lanes">
+          <option value="1" {{ 'selected' if prefs.board_lanes }}>One row per role track</option>
+          <option value="0" {{ 'selected' if not prefs.board_lanes }}>One board</option>
+        </select>
+        <span class="hint">Role tracks are guessed from the job title: Cyber &amp; GRC, Service delivery, IT &amp; projects, Other.</span>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="actions"><button class="btn primary">Save settings</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Today{% endblock %}
+
+{% macro item(a, why, tone="") -%}
+<li class="item">
+  {%- if a.job_description and a.job_description.strip() %}
+  <input type="checkbox" class="pick" name="app_ids" value="{{ a.id }}" form="batch-draft"
+         aria-label="Select {{ a.title }} at {{ a.company }} for Claude"{% if a.draft_id %} data-drafted{% endif %}>
+  {%- else %}
+  <input type="checkbox" class="pick" disabled aria-label="{{ a.title }} has no job description"
+         title="Add a job description before Claude can draft for this job">
+  {%- endif %}
+  <div class="item-main">
+    <a class="role" href="{{ url_for('main.index', view='split', id=a.id) }}">{{ a.title }}</a>
+    {%- if a.draft_id %}{{ m.ai_fit(a.fit_rating) }}{% endif %}
+    {%- if a.is_example %}<span class="tag">example</span>{% endif %}
+    <div class="muted small">{{ a.company }}{% if a.location %} · {{ a.location }}{% endif %}{% if a.salary %} · {{ a.salary }}{% endif %}</div>
+    <details class="more">
+      <summary>Details</summary>
+      <dl class="facts compact">
+        <dt>Status</dt><dd>{{ m.pill(a.status) }} <span class="muted">for {{ m.days(a.days_in_stage) }}</span></dd>
+        {% if a.deadline %}<dt>Closes</dt><dd>{{ a.deadline | nice_date }}</dd>{% endif %}
+        {% if a.date_applied %}<dt>Applied</dt><dd>{{ a.date_applied | nice_date }}</dd>{% endif %}
+        {% if a.source %}<dt>Source</dt><dd>{{ a.source }}</dd>{% endif %}
+        <dt>Track</dt><dd>{{ TRACK_LABELS[a.track] }}</dd>
+        {% if a.notes %}<dt>Notes</dt><dd class="prewrap">{{ a.notes | truncate(240) }}</dd>{% endif %}
+      </dl>
+      <p class="small"><a href="{{ url_for('main.detail', app_id=a.id) }}">Open the full record</a></p>
+    </details>
+  </div>
+  <span class="why {{ tone }}">{{ why }}</span>
+  <div class="item-actions">{{ caller() }}</div>
+</li>
+{%- endmacro %}
+
+{% block content %}
+{% if has_examples %}
+<div class="banner">
+  <span>You're looking at <strong>example records</strong> so you can see how things fit together.</span>
+  <form method="post" action="{{ url_for('main.clear_examples') }}" data-confirm="Remove all example records and their files?">
+    <button class="btn small">Remove examples</button>
+  </form>
+</div>
+{% endif %}
+
+{% set today = (t.week | selectattr('is_today') | first).date %}
+<div class="home-head">
+  <div>
+    <p class="eyebrow">{{ today.strftime('%A') }} {{ today.day }} {{ today.strftime('%B') }}</p>
+    <h1>{% if t.todo %}{{ t.todo }} thing{{ 's' if t.todo != 1 }} need{{ 's' if t.todo == 1 }} you today{% else %}Nothing needs you today{% endif %}</h1>
+  </div>
+  {{ m.view_switch(view) }}
+</div>
+
+<form class="quickadd card" method="get" action="{{ url_for('main.new_application') }}">
+  <label class="sr-only" for="import_url">Advert link</label>
+  <input id="import_url" type="url" name="import_url" placeholder="Paste an advert link to save a new job" required class="grow">
+  <button class="btn primary" data-busy="Fetching the advert…">Save job</button>
+</form>
+
+<div class="inbox">
+  <div class="inbox-main">
+    {% if t.todo %}
+    <form id="batch-draft" class="batchbar card" method="post" action="{{ url_for('ai.create_drafts') }}" data-cache="{{ cache }}">
+      <input type="hidden" name="next" value="{{ request.full_path.rstrip("?") }}">
+      <div class="batch-row">
+        <span class="batch-count"><strong data-batch-count>0</strong> ticked for Claude</span>
+        <button class="btn small" type="button" data-batch-clear>Clear</button>
+        <button class="btn small primary" data-batch-go
+                data-confirm-click="Some ticked jobs already have Claude drafts. Draft them again? Each run is billed.">
+          {{ m.claude_mark(None) }} Analyse &amp; draft selected</button>
+      </div>
+      {% if cache == "cold" %}
+      <p class="batch-note tone-warn" data-batch-many hidden><strong>Heads up: your career record isn't cached right now.</strong>
+        You don't need to run one job first. The app runs the first ticked job on its own and starts the rest a few
+        seconds later, once they can reuse its cache. Starting them all at the same moment would make each one pay to
+        cache your record separately.</p>
+      {% elif cache == "warm" %}
+      <p class="batch-note muted small" data-batch-many hidden>Your career record is cached from a recent run, so every ticked job starts straight away and reuses it.</p>
+      {% else %}
+      <p class="batch-note muted small" data-batch-many hidden>Caching is off on the Claude page, so every ticked job starts straight away and each sends your full record.</p>
+      {% endif %}
+    </form>
+    {% endif %}
+    {% if not t.todo %}
+    <section class="card all-clear">
+      <h2>All clear</h2>
+      <p class="muted">No closing dates this week, nothing to chase and nothing new to decide on.
+        {% if t.snoozed %}{{ t.snoozed }} snoozed record{{ 's' if t.snoozed != 1 }} will come back when due.{% endif %}</p>
+      <p><a class="btn" href="{{ url_for('search.page') }}">Find new jobs</a></p>
+    </section>
+    {% endif %}
+
+    {% if t.closing %}
+    <section class="group card" aria-labelledby="g-closing">
+      <div class="group-head"><h2 id="g-closing"><span class="dot dot-warn"></span>Closing soon <span class="count">{{ t.closing | length }}</span></h2>
+        <span class="muted small">Saved, closes within 7 days</span></div>
+      <ul class="items">
+      {% for a in t.closing %}
+        {% call item(a, "Closes " ~ (a.deadline | short_date) ~ " · " ~ ("today" if a.days_left == 0 else "in " ~ m.days(a.days_left)), "warn") %}
+          <a class="btn small primary" href="{{ url_for('main.detail', app_id=a.id) }}#tailor">{{ 'Open drafts' if a.draft_id else 'Draft with Claude' }}</a>
+          {{ m.status_button(a, "Applied", "Mark applied") }}
+          {{ m.snooze_button(a) }}
+        {% endcall %}
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if t.pairs or t.junk %}
+    <section class="group card" aria-labelledby="g-tidy">
+      <div class="group-head"><h2 id="g-tidy"><span class="dot dot-muted"></span>Tidy up <span class="count">{{ (t.pairs | length) + (t.junk | length) }}</span></h2>
+        <span class="muted small">Saved twice, or imported without a proper title</span></div>
+      <ul class="items">
+      {% for a, b in t.pairs %}
+        <li class="item">
+          <div class="item-main">
+            <span class="role">{{ a.title }}, saved twice</span>
+            <div class="muted small">{{ a.company }}{% if b.company != a.company %} / {{ b.company }}{% endif %}</div>
+            <ul class="dup-list small">
+              {% for r in (a, b) %}
+              <li><a href="{{ url_for('main.detail', app_id=r.id) }}">Added {{ r.date_added | short_date }}</a>:
+                {{ r.status | lower }}{% if r.date_applied %} {{ r.date_applied | short_date }}{% endif %}
+                {%- if r.attachment_count %} · {{ r.attachment_count }} file{{ 's' if r.attachment_count != 1 }}{% endif %}
+                {%- if r.deadline %} · closes {{ r.deadline | short_date }}{% endif %}
+                {%- if r.job_description %} · has job description{% endif %}
+                {%- if r.draft_id %} · Claude drafts{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <span class="why">Possible duplicate</span>
+          <div class="item-actions">
+            {{ m.post_button(url_for('main.merge_into', app_id=a.id), "Merge", "btn small primary", {"other": b.id},
+                             confirm="Merge these into the older record? Blank details, files, contacts, history and Claude drafts move across; the empty copy goes to the Trash.") }}
+            {{ m.post_button(url_for('main.dismiss_duplicate'), "Keep both", "btn small", {"first": a.id, "second": b.id}) }}
+          </div>
+        </li>
+      {% endfor %}
+      {% for a in t.junk %}
+        {% call item(a, "Needs a proper title") %}
+          <a class="btn small primary" href="{{ url_for('main.edit_application', app_id=a.id) }}">Fix title</a>
+          {{ m.post_button(url_for('main.trash_application', app_id=a.id), "Move to Trash", "btn small ghost danger",
+                           confirm="Move this record to the Trash? You can restore it later.") }}
+        {% endcall %}
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if t.review %}
+    <section class="group card" aria-labelledby="g-review">
+      <div class="group-head"><h2 id="g-review"><span class="dot dot-new"></span>New saves to review <span class="count">{{ t.review | length }}</span></h2>
+        <span class="muted small">Saved in the last 3 days, not decided yet</span></div>
+      <ul class="items">
+      {% for a in t.review %}
+        {% call item(a, "Added today" if a.days_since_added == 0 else "Added " ~ m.days(a.days_since_added) ~ " ago") %}
+          {{ m.status_button(a, "Applied", "Mark applied", "btn small primary") }}
+          {{ m.status_button(a, "Archived", "Not for me") }}
+          {{ m.snooze_button(a) }}
+        {% endcall %}
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if t.chase %}
+    <section class="group card" aria-labelledby="g-chase">
+      <div class="group-head"><h2 id="g-chase"><span class="dot dot-info"></span>Chase up <span class="count">{{ t.chase | length }}</span></h2>
+        <span class="muted small">No change for {{ chase_days }}+ days</span></div>
+      <ul class="items">
+      {% for a in t.chase %}
+        {% call item(a, a.status ~ ", quiet for " ~ m.days(a.days_in_stage), "info") %}
+          {{ m.post_button(url_for('main.follow_up', app_id=a.id), "Log follow-up", "btn small primary") }}
+          {{ m.status_button(a, "Rejected", "Mark rejected") }}
+          {{ m.snooze_button(a) }}
+        {% endcall %}
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if t.waiting %}
+    <details class="card waiting">
+      <summary><strong>Waiting to hear back</strong> <span class="muted">· {{ t.waiting | length }} in play. Each moves to “Chase up” after {{ chase_days }} days with no change.</span></summary>
+      <ul class="waiting-list">
+        {% for a in t.waiting %}
+        <li><a href="{{ url_for('main.index', view='split', id=a.id) }}">{{ a.title }}</a> <span class="muted">· {{ a.company }} · {{ a.status | lower }} {{ m.days(a.days_in_stage) }}{{ ' ago' if a.days_in_stage }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+
+  <aside class="inbox-side">
+    <section class="card">
+      <h2>This week</h2>
+      <ol class="week">
+        {% for d in t.week %}
+        <li class="{{ 'is-today' if d.is_today }}{{ ' has-closing' if d.closing }}"
+            {% if d.closing %}title="Closes: {{ d.closing | map(attribute='title') | join(', ') }}"{% endif %}>
+          <span class="dow">{{ d.date.strftime('%a') }}</span><span class="dnum">{{ d.date.day }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% if t.upcoming %}
+    <section class="card">
+      <h2>Closing dates ahead</h2>
+      <ul class="upcoming">
+        {% for a in t.upcoming %}
+        <li>
+          <span class="cal"><span class="mon">{{ (a.deadline | nice_date).split(' ')[1] }}</span><span class="day">{{ (a.deadline | nice_date).split(' ')[0] }}</span></span>
+          <span><a class="role" href="{{ url_for('main.index', view='split', id=a.id) }}">{{ a.title }}</a><br>
+            <span class="muted small">{{ a.company }} · {{ a.status | lower }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    <section class="card">
+      <h2>Everything else</h2>
+      <form method="get" action="{{ url_for('main.index') }}" class="side-search">
+        <input type="hidden" name="view" value="table">
+        <label class="sr-only" for="side-q">Search applications</label>
+        <input id="side-q" type="search" name="q" placeholder="Search all applications">
+      </form>
+      <ul class="plain-links">
+        <li><a href="{{ url_for('main.index', view='table') }}">All applications ({{ t.total }})</a></li>
+        <li><a href="{{ url_for('main.index', view='table', status='Saved') }}">Saved, not applied ({{ t.saved }})</a></li>
+        {% if t.snoozed %}<li class="muted">{{ t.snoozed }} snoozed</li>{% endif %}
+        {% if trash_count %}<li><a href="{{ url_for('main.trash') }}">{{ trash_count }} in Trash</a></li>{% endif %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Job search sources{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="{{ url_for('search.page') }}">← Job search</a>
+    <h1>Sources &amp; keys</h1>
+    <p class="subtitle">Where listings come from. The app only contacts sources that are switched on, identifies itself
+      honestly, and backs off for a day if a site refuses it.</p>
+  </div>
+  <form method="post" action="{{ url_for('search.fetch_all') }}">
+    <button class="btn" data-busy="Fetching… (can take a minute)">Fetch everything now</button>
+  </form>
+</div>
+
+<div class="layout">
+<div class="main-col">
+  <section class="card">
+    <h2>Sources</h2>
+    <div class="table-wrap">
+    <table class="apps sources">
+      <thead><tr><th>Source</th><th>How</th><th>Status</th><th>On</th></tr></thead>
+      <tbody>
+      {% for s in sources %}
+        {% set r = s.row %}
+        <tr>
+          <td><a href="{{ s.source.home }}" target="_blank" rel="noopener noreferrer">{{ s.source.name }}</a>
+            {% if s.source.note %}<div class="muted small">{{ s.source.note }}</div>{% endif %}</td>
+          <td class="nowrap">{{ s.source.kind }}</td>
+          <td class="small">
+            {% if s.skip == 'needs key' %}<span class="pill status-saved">Needs a key</span>
+            {% elif s.skip == 'off' %}<span class="muted">Off</span>
+            {% elif s.skip == 'blocked' %}<span class="pill status-rejected">Paused until {{ r.blocked_until | nice_date }} {{ r.blocked_until[11:16] }}</span>
+            {% elif r.last_error %}<span class="pill status-rejected">Last fetch failed</span>
+            {% elif r.last_ok %}<span class="pill status-offer">OK</span>
+            {% else %}<span class="muted">Not fetched yet</span>{% endif %}
+            {% if r.last_ok %}<div class="muted">{{ r.last_count }} listings, {{ r.last_ok | nice_date }} {{ r.last_ok[11:16] }}</div>{% endif %}
+            {% if r.last_error %}<div class="error-text">{{ r.last_error }}</div>{% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('search.toggle', key=r.key) }}">
+              <input type="hidden" name="enabled" value="{{ '0' if r.enabled else '1' }}">
+              <button class="btn small {{ 'ghost' if r.enabled }}">{{ 'Turn off' if r.enabled else 'Turn on' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  {% if runs %}
+  <section class="card">
+    <h2>Recent fetches</h2>
+    <div class="table-wrap">
+    <table class="usage">
+      <thead><tr><th>When</th><th>Source</th><th class="num">Found</th><th class="num">New</th><th class="num">Seconds</th><th>Problem</th></tr></thead>
+      <tbody>
+      {% for run in runs %}
+        <tr><td class="nowrap">{{ run.started_at | short_date }} {{ run.started_at[11:16] }}</td><td>{{ run.source }}</td>
+          <td class="num">{{ run.found }}</td><td class="num">{{ run.added }}</td><td class="num">{{ run.seconds }}</td>
+          <td class="small">{{ run.error }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<div class="side-col">
+  <section class="card" id="area">
+    <h2>Your area</h2>
+    <p class="small">Listings near you come first. Reed and Adzuna search around each place you list here.</p>
+    <form class="stack" method="post" action="{{ url_for('search.save_area') }}">
+      <label>Search around
+        <input name="places" value="{{ area.places }}" placeholder="e.g. Bristol, Bath">
+        <span class="hint muted small">Towns or cities, comma-separated.</span>
+      </label>
+      <label>Within
+        <span class="row"><input name="radius" type="number" min="1" max="100" value="{{ area.radius }}" class="days"> <span class="small">miles</span></span>
+      </label>
+      <label>Also counts as near you (optional)
+        <input name="nearby" value="{{ area.nearby }}" placeholder="e.g. Clevedon, Somerset, BS, BA1">
+        <span class="hint muted small">More towns, counties, or postcode areas (BS) and districts (BA1), comma-separated.</span>
+      </label>
+      <div><button class="btn primary">Save area</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>API keys</h2>
+    <p class="small">Both are free and take a couple of minutes. Keys are stored in {{ SECRET_STORE }}, not in the data folder.</p>
+    <form class="stack" method="post" action="{{ url_for('search.save_keys') }}">
+      <label>Reed API key
+        <input name="reed_key" type="password" autocomplete="off" placeholder="{{ 'Saved ✓ (enter a new one to replace it)' if has_reed else 'Paste your key' }}">
+        <span class="hint muted small">Register at <a href="https://www.reed.co.uk/developers/jobseeker" target="_blank" rel="noopener">reed.co.uk/developers</a>.</span>
+      </label>
+      <label>Adzuna app ID
+        <input name="adzuna_id" value="{{ adzuna_id }}" autocomplete="off">
+      </label>
+      <label>Adzuna app key
+        <input name="adzuna_key" type="password" autocomplete="off" placeholder="{{ 'Saved ✓ (enter a new one to replace it)' if has_adzuna else 'Paste your key' }}">
+        <span class="hint muted small">Register at <a href="https://developer.adzuna.com/" target="_blank" rel="noopener">developer.adzuna.com</a>.</span>
+      </label>
+      {% if not keychain_available %}<p class="flash error">No password store is available. Set JOBTRACKER_REED_KEY and JOBTRACKER_ADZUNA_KEY instead.</p>{% endif %}
+      <div class="row">
+        <button class="btn primary">Save</button>
+        {% if has_reed %}<button class="linklike" formaction="{{ url_for('search.forget_key', name='reed') }}">Remove Reed key</button>{% endif %}
+        {% if has_adzuna %}<button class="linklike" formaction="{{ url_for('search.forget_key', name='adzuna') }}">Remove Adzuna key</button>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Search terms for Reed</h2>
+    <p class="small">Reed is searched for each term around the places in your area. The other sources list IT jobs
+      already, or are filtered to IT job titles.</p>
+    <form class="stack" method="post" action="{{ url_for('search.save_terms') }}">
+      <textarea name="terms" rows="3" placeholder="{{ default_terms }}">{{ terms }}</textarea>
+      <span class="muted small">Comma-separated. Leave empty for the defaults: {{ default_terms }}.</span>
+      <div><button class="btn">Save terms</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Civil Service Jobs alerts</h2>
+    <p class="small">Civil Service Jobs (HMRC, DWP and every other department) blocks automated searches, so the app reads
+      its job-alert emails instead.</p>
+    <ol class="steps small">
+      <li>On <a href="https://www.civilservicejobs.service.gov.uk" target="_blank" rel="noopener">Civil Service Jobs</a>, sign in and
+        save searches for the places you want, with email alerts on.</li>
+      <li>{% if email_connected %}Your email is connected.{% else %}Connect your email on <a href="{{ url_for('email.review') }}">Import from email</a>.{% endif %}</li>
+      <li>Read the alerts here:</li>
+    </ol>
+    <form class="row" method="post" action="{{ url_for('search.scan_alerts') }}">
+      <input type="hidden" name="next" value="{{ url_for('search.sources') }}">
+      <span class="small">Last</span><input name="days" type="number" min="1" max="60" value="14" class="days" aria-label="Days">
+      <span class="small">days</span>
+      <button class="btn" data-busy="Reading…" {{ 'disabled' if not email_connected }}>Read alert emails</button>
+    </form>
+    {% if alerts_last_scan %}<p class="muted small">Last read {{ alerts_last_scan | nice_date }} at {{ alerts_last_scan[11:16] }}.</p>{% endif %}
+  </section>
+</div>
+</div>
+{% endblock %}

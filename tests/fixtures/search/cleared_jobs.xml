@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"
+		xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/"
+		xmlns:atom="http://www.w3.org/2005/Atom" >
+	<channel>
+		<opensearch:totalResults>1109</opensearch:totalResults>
+		<title>Job Search RSS</title>
+		<description></description>
+		<link>https://www.securityclearedjobs.com/jobsrss/?countrycode=GB</link>
+		<atom:link href="https://www.securityclearedjobs.com/jobsrss/?countrycode=GB" rel="self" type="application/rss+xml" />
+		<pubDate>Thu, 12 Nov 2026 01:00:47 +0000</pubDate>
+		<lastBuildDate>Thu, 12 Nov 2026 01:00:47 +0000</lastBuildDate>
+		<generator>SecurityClearedJobs.com</generator>
+		<item>
+			<title>Kaze Digital &amp; Data Limited: Data Scientists x5</title>
+			<description>
+Up to £65,000 per annum + benefits:
+
+Kaze Digital &amp; Data Limited:
+We are looking for 5x technically strong Data Scientists/Engineers to join our Data &amp; AI team, working on complex data-driven problems.
+Corsham, Wiltshire
+</description>
+			<link>https://www.securityclearedjobs.com/job/802087359/data-scientists-x5/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</link>
+			<pubDate>Wed, 11 Nov 2026 12:15:00 +0000</pubDate>
+			<guid isPermaLink="true">https://www.securityclearedjobs.com/job/802087359/data-scientists-x5/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</guid>
+		</item>
+<item>
+			<title>Focus Cloud Group: Microsoft Power Platform Solution Architect</title>
+			<description>
+up £100k:
+
+Focus Cloud Group:
+Lead the design of enterprise Power Platform and Dynamics 365 solutions for a consultancy client. DV clearance required. Hybrid, UK home-based
+Homeworking
+</description>
+			<link>https://www.securityclearedjobs.com/job/802087207/microsoft-power-platform-solution-architect/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</link>
+			<pubDate>Mon, 09 Nov 2026 14:19:00 +0000</pubDate>
+			<guid isPermaLink="true">https://www.securityclearedjobs.com/job/802087207/microsoft-power-platform-solution-architect/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</guid>
+		</item>
+<item>
+			<title>Jacobs:  Associate Director, OT &amp; Cybersecurity</title>
+			<description>
+As a guide £90-100k + benefits Hybrid working Some travel required for project and business purposes:
+
+Jacobs:
+A key role within our Digital &amp; Data cybersecurity practice, supporting critical infrastructure clients across the UK and beyond
+United Kingdom - Hybrid (2-3 days/week) aligned to a local Jacobs office
+</description>
+			<link>https://www.securityclearedjobs.com/job/802086888/-associate-director-ot-and-cybersecurity/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</link>
+			<pubDate>Tue, 03 Nov 2026 11:11:00 +0000</pubDate>
+			<guid isPermaLink="true">https://www.securityclearedjobs.com/job/802086888/-associate-director-ot-and-cybersecurity/?TrackID=8&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=general</guid>
+		</item>
+</channel></rss>

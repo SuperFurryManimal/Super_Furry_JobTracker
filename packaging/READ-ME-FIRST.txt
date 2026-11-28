@@ -1,0 +1,34 @@
+JOB TRACKER FOR WINDOWS
+=======================
+
+Starting it
+-----------
+1. Move this whole "Job Tracker" folder somewhere handy, such as your Documents folder.
+   Keep the "_internal" folder next to "Job Tracker.exe": the app needs it.
+2. Double-click "Job Tracker.exe".
+3. The first time, Windows may say "Windows protected your PC". The app isn't signed
+   with a paid certificate, which is why. Click "More info", then "Run anyway".
+4. A small black window opens and Job Tracker appears in your web browser.
+   Keep the black window open while you use the app. Close it to stop the app.
+
+Tip: right-click "Job Tracker.exe" and choose "Pin to Start" or "Send to > Desktop
+(create shortcut)" so it's easy to find next time.
+
+Your data
+---------
+Your records and files are kept on this computer, in:
+    %LOCALAPPDATA%\Job Tracker
+(paste that into the File Explorer address bar to open it). They are never uploaded
+anywhere. To keep a backup, use Export > "Everything (.zip incl. files)" in the app.
+
+API keys and your email password are stored in Windows Credential Manager, not in
+the data folder.
+
+Updating
+--------
+Download the new version, then replace this folder with the new one. Your data is
+kept separately, so nothing is lost.
+
+When you use Claude to tailor an application, that job advert and your CV are sent
+to Anthropic to be analysed. Nothing else leaves your computer unless you ask it to
+(fetching an advert from a link, scanning your email, or refreshing job listings).

@@ -1,0 +1,89 @@
+# Runs the tests on Windows, Mac and Linux, then builds the Windows app.
+# Every run leaves "Job-Tracker-Windows.zip" under the run's Artifacts.
+# Pushing a tag like v1.0.0 also publishes the zip as a GitHub Release.
+name: Test and build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+
+  windows-app:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-build.txt
+      - run: pyinstaller --noconfirm packaging/job-tracker.spec
+
+      - name: Start the app and check it answers
+        shell: pwsh
+        run: |
+          $env:JOBTRACKER_DATA = "$env:RUNNER_TEMP\jt-data"
+          $env:JOBTRACKER_NO_BROWSER = "1"
+          $env:PORT = "5191"
+          $p = Start-Process -FilePath "dist\Job Tracker\Job Tracker.exe" -PassThru -NoNewWindow
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 2
+            try {
+              $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5191/"
+              if ($r.Content -match "Job Tracker") { $ok = $true; break }
+            } catch {}
+          }
+          foreach ($path in "/?view=table", "/search/sources", "/claude/", "/settings", "/static/style.css") {
+            $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:5191$path"
+            Write-Host "$($r.StatusCode) $path"
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "The app didn't start" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\jt-data\tracker.db")) { throw "No database was created" }
+
+      - name: Zip it
+        shell: pwsh
+        run: |
+          Copy-Item packaging\READ-ME-FIRST.txt "dist\Job Tracker\"
+          Compress-Archive -Path "dist\Job Tracker" -DestinationPath Job-Tracker-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Job-Tracker-Windows
+          path: Job-Tracker-Windows.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows-app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Job-Tracker-Windows
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: Job-Tracker-Windows.zip
+          generate_release_notes: true

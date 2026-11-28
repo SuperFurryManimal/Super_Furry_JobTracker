@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}" class="console">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console · Job Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23ff9900'/><path d='M4 8.5l2.5 2.5L12 5.5' stroke='black' stroke-width='2' fill='none'/></svg>">
+</head>
+<body>
+  <div class="console-splash" id="splash">
+    <section class="console-panel">
+      <p class="console-kicker">Job Tracker</p>
+      <h1>Console ready</h1>
+      <p class="console-note">Fills the screen and stays that way while you move between pages.
+        Press Esc to leave full screen; a Full screen button in the bottom-left corner takes you back.</p>
+      <div class="row">
+        <button class="btn primary console-engage" id="engage" type="button">Engage</button>
+        <button class="btn ghost" id="windowed" type="button">Open in this window</button>
+      </div>
+      <noscript><p><a class="btn" href="{{ next_url }}">Open Job Tracker</a> (the console needs JavaScript)</p></noscript>
+    </section>
+  </div>
+  <iframe id="app-frame" title="Job Tracker" hidden data-src="{{ next_url }}"
+          allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+  <button class="btn console-reengage" id="reengage" type="button" hidden>Full screen</button>
+  <script src="{{ url_for('static', filename='console.js') }}"></script>
+</body>
+</html>

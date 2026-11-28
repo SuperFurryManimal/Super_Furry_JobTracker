@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Claude{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Claude</h1></div>
+
+<section class="card narrow setup">
+  <h2>What this does</h2>
+  <p>On any application with a saved job description, <strong>Tailor with Claude</strong> compares the role with your
+     resume. It rates your fit, lists your strengths and gaps with suggestions, and writes a first-draft tailored
+     resume and cover letter. You then edit them and save them to the record. You can also add them to Attachments as Word documents.</p>
+  <p class="muted small">This is the one part of the app that sends data off your laptop. It only runs when you click
+     the button: your master resume, source documents, background notes and that application's details go to Anthropic's API
+     (model: {{ model }}). Claude is told never to invent experience. Anything it can't back up becomes a
+     <code>[CONFIRM: …]</code> placeholder for you to fill in.</p>
+</section>
+
+<section class="card narrow setup" id="key">
+  <h2>1. API key {% if ready.key %}<span class="pill status-offer">Connected</span>{% endif %}</h2>
+  {% if key_from_env %}
+    <p>Using the key from the <code>ANTHROPIC_API_KEY</code> environment variable.</p>
+  {% elif ready.key %}
+    <div>Your key is stored in {{ SECRET_STORE }}.
+      <form class="inline" method="post" action="{{ url_for('ai.forget_key') }}" data-confirm="Remove the API key from {{ SECRET_STORE }}?">
+        <button class="linklike">Remove it</button>
+      </form></div>
+  {% else %}
+    <ol class="steps">
+      <li>Sign in at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>,
+          add some credit under Billing, and create an API key (call it "Job Tracker").</li>
+      <li>Paste it below. It's stored in {{ SECRET_STORE }}, not in the app's data folder.</li>
+    </ol>
+    <form class="row" method="post" action="{{ url_for('ai.save_key') }}">
+      <input name="api_key" type="password" class="grow" placeholder="sk-ant-…" required autocomplete="off">
+      <button class="btn primary">Save key</button>
+    </form>
+    {% if not keychain_available %}<p class="flash error">No password store is available on this computer. Set the ANTHROPIC_API_KEY environment variable instead.</p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card narrow setup" id="documents">
+  <h2>2. Your career documents {% if documents %}<span class="pill status-offer">{{ documents | length }} added</span>{% endif %}</h2>
+  <p class="muted small">Add as many files as you like, for example your current resume, older versions, a LinkedIn profile export (PDF), or a list of projects or achievements.
+     Claude reads all of them together, so include everything you might want to use: it can leave things out but won't add any.
+     PDFs are transcribed by Claude, at a small cost each. Word and text files are read on your computer for free{% if TEXTUTIL %}, and so are Pages and RTF files{% endif %}.</p>
+  {% if documents %}
+  <ul class="files">
+    {% for d in documents %}
+    <li>
+      <span class="ficon">📄</span>
+      <div class="fmain">
+        <details class="doc-edit">
+          <summary><strong>{{ d.filename }}</strong> <span class="muted small">· {{ '{:,}'.format(d.text | length) }} characters · added {{ d.added_at | nice_date }}</span></summary>
+          <form class="stack" method="post" action="{{ url_for('ai.update_document', doc_id=d.id) }}">
+            <label>Name<input name="filename" value="{{ d.filename }}"></label>
+            <label>Text Claude will read <span class="muted small">(fix anything the extraction got wrong)</span>
+              <textarea name="text" rows="16">{{ d.text }}</textarea></label>
+            <div class="row"><button class="btn small">Save</button></div>
+          </form>
+        </details>
+      </div>
+      <form method="post" action="{{ url_for('ai.delete_document', doc_id=d.id) }}" data-confirm="Remove {{ d.filename }}? Claude won't use it any more.">
+        <button class="btn small ghost danger">Remove</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="row" method="post" enctype="multipart/form-data" action="{{ url_for('ai.add_documents') }}">
+    <input type="file" name="files" multiple required accept=".pdf,.docx,.doc,.rtf,.odt,.pages,.txt,.md,.html,.htm" class="grow">
+    <button class="btn primary" data-busy="Reading files… (PDFs take a little longer)">Add files</button>
+  </form>
+</section>
+
+<section class="card narrow setup" id="resume">
+  <h2>3. Master resume and notes {% if profile.resume %}<span class="pill status-offer">Saved</span>{% endif %}</h2>
+  <p class="muted small">Optional if you've added documents above. If you paste a master resume, Claude uses it as the starting point for each tailored resume and treats the documents as extra material.
+     {% if profile.resume_updated %}Last changed {{ profile.resume_updated | nice_date }}.{% endif %}</p>
+  <form class="stack" method="post" action="{{ url_for('ai.save_profile') }}">
+    <label>Master resume <span class="muted small">(optional)</span>
+      <textarea name="resume" rows="18" placeholder="Paste your main resume here">{{ profile.resume }}</textarea></label>
+    <label>Background notes <span class="muted small">(optional)</span>
+      <textarea name="background" rows="8" placeholder="Achievements, projects, numbers, skills and anything else that isn't on your resume but could be used. Also preferences, e.g. &quot;UK English, keep it to two pages, never mention my 2019 role&quot;.">{{ profile.background }}</textarea></label>
+    <div><button class="btn primary" data-busy="Saving…">Save</button></div>
+  </form>
+</section>
+
+<section class="card narrow setup" id="spend">
+  <h2>What it's cost</h2>
+  {% if spend.all.requests %}
+  <div class="stats">
+    <div class="stat"><span class="num">{{ money(spend.month.cost) }}</span><span class="lbl">this month · {{ spend.month.requests }} request{{ 's' if spend.month.requests != 1 }}</span></div>
+    <div class="stat"><span class="num">{{ money(spend.all.cost) }}</span><span class="lbl">all time · {{ spend.all.requests }} request{{ 's' if spend.all.requests != 1 }}</span></div>
+  </div>
+  <table class="usage">
+    <thead><tr><th>When</th><th>What</th><th class="num">Tokens in / out</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+    {% for u in spend.recent %}
+      <tr>
+        <td class="nowrap">{{ u.created_at | short_date }} {{ u.created_at[11:16] }}</td>
+        <td>{{ u.purpose | capitalize }}{% if u.application_id %}: <a href="{{ url_for('main.detail', app_id=u.application_id) }}#tailor">{{ u.title }} at {{ u.company }}</a>{% endif %}
+          {% if u.model != model %}<span class="muted small">({{ u.model }})</span>{% endif %}</td>
+        <td class="num nowrap" title="{{ '{:,}'.format(u.thinking_tokens) }} of the output was reasoning">{{ '{:,}'.format(u.input_tokens) }} / {{ '{:,}'.format(u.output_tokens) }}
+          {% if u.cache_read_tokens %}<div class="muted small">{{ '{:,}'.format(u.cache_read_tokens) }} from cache</div>
+          {% elif u.cache_write_tokens %}<div class="muted small">{{ '{:,}'.format(u.cache_write_tokens) }} cached</div>{% endif %}</td>
+        <td class="num nowrap">{{ money(u.cost_usd) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nothing yet. Each request to Claude is listed here with what it cost.</p>
+  {% endif %}
+  <p class="muted small">Anthropic bills in US dollars, from the credit you add at
+     <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">console.anthropic.com</a>.
+     These figures are estimates worked out from list prices and the token counts Anthropic reports for each request.
+     The Console's Usage page is the exact record.
+     {% set r = fx_rate() %}Pounds use {% if r.date %}the European Central Bank rate from {{ r.date | nice_date }} ($1 = £{{ '%.4f' | format(r.rate) }}),
+     checked weekly via <a href="https://frankfurter.dev" target="_blank" rel="noopener">frankfurter.dev</a>{% else %}an approximate rate ($1 = £{{ '%.2f' | format(r.rate) }}) until the app's first weekly check of the official rate{% endif %}.
+     Your card provider's rate and fees may differ slightly. Failed requests are listed too, because they can still be charged.
+
+     {% if spend.all.unpriced %}{{ spend.all.unpriced }} request{{ 's' if spend.all.unpriced != 1 }} used a model whose price the app doesn't know, so {{ 'they aren\'t' if spend.all.unpriced != 1 else 'it isn\'t' }} included in the totals.{% endif %}</p>
+</section>
+
+<section class="card narrow setup" id="word">
+  <h2>Word documents</h2>
+  <p class="muted small">The look for the resumes, cover letters, fit analyses and job adverts you save to Attachments or download
+     as an application pack. Files already saved keep the look they were made with.</p>
+  <form method="post" action="{{ url_for('ai.save_word_template') }}">
+    <div class="choices">
+      {% for value, t in word_templates.items() %}
+      <label class="choice">
+        <input type="radio" name="template" value="{{ value }}" {{ 'checked' if word_template == value }}>
+        <span class="choice-body">
+          <strong>{{ t.label }}{% if value == 'modern' %} <span class="muted">(default)</span>{% endif %}</strong>
+          <span class="hint">{{ t.note }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <p><button class="btn">Save</button></p>
+  </form>
+</section>
+
+<section class="card narrow setup" id="caching">
+  <h2>Caching</h2>
+  <p class="muted small">Your documents, master resume and notes are the same in every draft, so Anthropic can keep them ready
+     for a while. Storing them costs extra (1.25× the normal rate for 5 minutes, 2× for an hour), and every draft that starts
+     within that time reuses them at a twentieth of the price. That only pays off when you run drafts close together.
+     Each draft takes a few minutes, so with the 5-minute option the next one usually starts too late to reuse it.</p>
+  {% if cache.drafts %}
+  <p><strong>{% if cache.saved >= 0 %}Caching has saved you {{ money(cache.saved) }}{% else %}Caching has cost you {{ money(-cache.saved) }} more than not caching{% endif %}</strong>
+     <span class="muted">over {{ cache.drafts }} draft{{ 's' if cache.drafts != 1 }}: {{ cache.writes }} stored the cache, {{ cache.reads }} reused it.</span></p>
+  {% if cache.advice %}<p class="flash error">{{ cache.advice }}</p>{% endif %}
+  {% else %}
+  <p class="muted">No drafts with caching yet. Once there are some, this shows whether it's saving you money.</p>
+  {% endif %}
+  <form class="row" method="post" action="{{ url_for('ai.save_cache_setting') }}">
+    <label for="ttl">Keep documents cached for</label>
+    <select name="ttl" id="ttl">
+      {% for value, label in cache_choices.items() %}<option value="{{ value }}" {{ 'selected' if cache.setting == value }}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn">Save</button>
+  </form>
+</section>
+{% endblock %}

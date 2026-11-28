@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+# Your personal data and backups: never commit these
+data/
+backups/
+logs/
+.DS_Store
+
+# Build output (make the app with: pyinstaller packaging/job-tracker.spec)
+build/
+dist/

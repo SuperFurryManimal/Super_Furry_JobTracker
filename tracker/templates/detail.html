@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}{{ app.title }} — {{ app.company }}{% endblock %}
+{% block content %}
+
+{% if app.deleted_at %}
+<div class="banner warn">
+  <span>This application is in the <strong>Trash</strong> (since {{ app.deleted_at | nice_date }}).</span>
+  <form method="post" action="{{ url_for('main.restore_application', app_id=app.id) }}"><button class="btn small">Restore</button></form>
+</div>
+{% endif %}
+
+<div class="page-head">
+  <div>
+    <a class="back" href="{{ url_for('main.index', view=session.get('home_view')) }}">← All applications</a>
+    <h1>{{ app.title }}</h1>
+    <p class="subtitle">{{ app.company }}{% if app.location %} · {{ app.location }}{% endif %}
+      <span class="pill {{ app.status | status_class }}">{{ app.status }}</span>
+      {% if app.is_example %}<span class="tag">example</span>{% endif %}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('main.edit_application', app_id=app.id) }}">Edit</a>
+    {% if not app.deleted_at %}
+    <form method="post" action="{{ url_for('main.trash_application', app_id=app.id) }}" data-confirm="Move this application to the Trash? You can restore it later.">
+      <button class="btn ghost danger">Move to Trash</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main-col">
+
+    <section class="card">
+      <h2>Role details</h2>
+      <dl class="facts">
+        <dt>Salary</dt><dd>{{ app.salary or '—' }}</dd>
+        <dt>Source</dt><dd>{{ app.source or '—' }}</dd>
+        <dt>Advert</dt>
+        <dd>
+          {% if app.advert_url %}
+            <a href="{{ app.advert_url }}" target="_blank" rel="noopener noreferrer" class="url">{{ app.advert_url }}</a>
+            <button type="button" class="btn small" data-copy="{{ app.advert_url }}">Copy link</button>
+          {% else %}—{% endif %}
+        </dd>
+        <dt>Added</dt><dd>{{ app.date_added | nice_date }}</dd>
+        <dt>Applied</dt><dd>{{ app.date_applied | nice_date or '—' }}</dd>
+        <dt>Closing date</dt>
+        <dd>{% if app.deadline %}{{ app.deadline | nice_date }}
+          {% set days = app.deadline | days_until %}
+          {% if days is not none %}<span class="muted">({% if days > 0 %}in {{ days }} day{{ 's' if days != 1 }}{% elif days == 0 %}today{% else %}closed{% endif %})</span>{% endif %}
+          {% else %}—{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Job description</h2>
+        {% if app.jd_saved_at %}<span class="muted small">Saved {{ app.jd_saved_at | nice_date }}</span>{% endif %}
+      </div>
+      {% if app.job_description %}
+        <div class="jd collapsible">{{ app.job_description }}</div>
+        <button type="button" class="btn small ghost" data-expand>Show all</button>
+      {% else %}
+        <p class="muted">No job description saved yet. <a href="{{ url_for('main.edit_application', app_id=app.id) }}">Paste it in</a> so you keep a copy if the advert disappears.</p>
+      {% endif %}
+    </section>
+
+    <section class="card tailor" id="tailor">
+      <div class="card-head">
+        <h2>Tailor with Claude</h2>
+        <a class="muted small" href="{{ url_for('ai.setup') }}">Settings</a>
+      </div>
+      {% if not ai_ready.key or not ai_ready.resume %}
+        <p class="muted">To get a fit analysis and first-draft resume and cover letter for this role,
+          <a href="{{ url_for('ai.setup') }}">{{ 'add your API key and resume' if not ai_ready.key and not ai_ready.resume
+             else ('add your API key' if not ai_ready.key else 'add your resume') }}</a> first.</p>
+      {% elif not app.job_description %}
+        <p class="muted">Save the job description above first, so Claude has something to compare your resume with.</p>
+      {% elif job and job.status == 'running' %}
+        <div class="job-status" data-job-poll="{{ url_for('ai.job_status', app_id=app.id) }}">
+          <span class="spinner" aria-hidden="true"></span>
+          <div><strong>Claude is reading and drafting…</strong> (started {{ job.started_at[11:16] }}, usually 1–3 minutes)
+            <div class="muted small">You can leave this page and start drafts for other roles. It carries on in the background,
+              and the Claude menu at the top shows when it's ready. This page updates itself when it's done.</div>
+            {% if job.instructions %}<div class="muted small">You asked: {{ job.instructions }}</div>{% endif %}</div>
+        </div>
+      {% else %}
+        {% if job and job.status == 'failed' %}
+        <div class="flash error job-failed">
+          <span>The last Analyse &amp; draft (started {{ job.started_at | short_date }} at {{ job.started_at[11:16] }}) didn't finish: {{ job.error }}</span>
+          <form method="post" action="{{ url_for('ai.dismiss_job', job_id=job.id) }}"><button class="x" title="Dismiss">×</button></form>
+        </div>
+        {% elif job and job.status == 'done' %}
+        <div class="flash">Claude finished this draft at {{ job.finished_at[11:16] }}. Check every [CONFIRM: …] placeholder before sending.</div>
+        {% endif %}
+        <form class="stack" method="post" action="{{ url_for('ai.create_draft', app_id=app.id) }}">
+          <details {{ 'open' if not drafts }}>
+            <summary class="muted small">Anything to emphasise? (optional)</summary>
+            <textarea name="instructions" rows="3" placeholder="e.g. Lead with my Kubernetes work; it's a startup so keep the letter informal; I'm relocating in March">{{ job.instructions if job and job.status == 'failed' else '' }}</textarea>
+          </details>
+          <div><button class="btn primary" data-busy="Starting…">
+            {{ 'Analyse & draft again' if drafts else 'Analyse & draft' }}</button>
+            <span class="muted small">Runs in the background, so you can leave the page.</span></div>
+        </form>
+      {% endif %}
+
+      {% for d in drafts %}
+      {% set a = d.analysis %}
+      <details class="draft" id="draft-{{ d.id }}" {{ 'open' if loop.first }}>
+        <summary>
+          <span class="pill fit-{{ a.fit_rating | lower }}">{{ a.fit_rating }} fit</span>
+          <span>Draft from {{ d.created_at | nice_date }} at {{ d.created_at[11:16] }}</span>
+          {% if d.updated_at != d.created_at %}<span class="muted small">· edited {{ d.updated_at | nice_date }}</span>{% endif %}
+          {% if d.input_tokens is not none %}<span class="muted small cost" title="{{ '{:,}'.format(d.input_tokens) }} tokens in, {{ '{:,}'.format(d.output_tokens) }} out ({{ '{:,}'.format(d.thinking_tokens) }} of them reasoning){% if d.cache_read_tokens %} · {{ '{:,}'.format(d.cache_read_tokens) }} of the input reused from cache{% elif d.cache_write_tokens %} · {{ '{:,}'.format(d.cache_write_tokens) }} of the input cached for the next hour{% endif %} · {{ d.served_by }}">· cost about {{ money(d.cost_usd) }}{% if d.cache_read_tokens %} · used cache{% endif %}</span>{% endif %}
+        </summary>
+
+        {% if d.instructions %}<p class="muted small">You asked: {{ d.instructions }}</p>{% endif %}
+        <p>{{ a.fit_summary }}</p>
+
+        <div class="grid two analysis">
+          <div>
+            <h3>Strengths</h3>
+            <ul>{% for s in a.strengths %}<li><strong>{{ s.requirement }}</strong>: {{ s.evidence }}</li>{% else %}<li class="muted">None listed</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Gaps</h3>
+            <ul>{% for g in a.gaps %}<li><strong>{{ g.requirement }}</strong>
+              <span class="tag">{{ g.importance }}</span><br><span class="small">{{ g.suggestion }}</span></li>{% else %}<li class="muted">No significant gaps</li>{% endfor %}</ul>
+          </div>
+        </div>
+        {% if a.resume_changes %}
+        <h3>Changes made to your resume</h3>
+        <ul>{% for c in a.resume_changes %}<li>{{ c }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if a.questions %}
+        <h3>Questions to answer before you send</h3>
+        <ul>{% for q in a.questions %}<li>{{ q }}</li>{% endfor %}</ul>
+        {% endif %}
+        <p><a class="btn small ghost" href="{{ url_for('ai.download_analysis', draft_id=d.id) }}">Download analysis (.docx)</a></p>
+
+        <form class="stack drafts-form" method="post" action="{{ url_for('ai.update_draft', draft_id=d.id) }}">
+          <label>Tailored resume <span class="muted small">(“# ” name · “## ” heading · “- ” bullet)</span>
+            <textarea name="resume" rows="26" spellcheck="true">{{ d.resume }}</textarea></label>
+          <label>Cover letter
+            <textarea name="cover_letter" rows="16" spellcheck="true">{{ d.cover_letter }}</textarea></label>
+          <div class="row">
+            <button class="btn primary">Save edits</button>
+            <button class="btn" formaction="{{ url_for('ai.attach_draft', draft_id=d.id) }}" name="which" value="both"
+                    title="Saves your edits too">Add both to Attachments (.docx)</button>
+            <button class="btn ghost" formaction="{{ url_for('ai.attach_draft', draft_id=d.id) }}" name="which" value="resume">Resume only</button>
+            <button class="btn ghost" formaction="{{ url_for('ai.attach_draft', draft_id=d.id) }}" name="which" value="cover_letter">Letter only</button>
+            <button class="btn ghost" formaction="{{ url_for('ai.download_pack', draft_id=d.id) }}"
+                    title="Resume, cover letter, fit analysis and job description as Word documents in one .zip; saves your edits too">Download pack (.zip)</button>
+            <span class="grow"></span>
+            <button class="btn ghost danger" formaction="{{ url_for('ai.delete_draft', draft_id=d.id) }}"
+                    data-confirm-click="Delete this draft and its analysis? Files already added to Attachments are kept.">Delete draft</button>
+          </div>
+        </form>
+      </details>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <h2>Notes</h2>
+      {% if app.notes %}<div class="prewrap">{{ app.notes }}</div>{% else %}<p class="muted">No notes.</p>{% endif %}
+    </section>
+
+    <section class="card" id="attachments">
+      <h2>Attachments</h2>
+      {% if files %}
+      <ul class="files">
+        {% for f in files %}
+        <li>
+          <span class="ficon">{{ '🔗' if f.kind == 'link' else '📄' }}</span>
+          <div class="fmain">
+            {% if f.kind == 'link' %}
+              <a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.label }}</a>
+              <div class="muted small">{{ f.url }} · added {{ f.added_at | nice_date }}</div>
+            {% else %}
+              <a href="{{ url_for('main.preview_attachment', attachment_id=f.id) }}" target="_blank" data-id="{{ f.id }}"
+                 data-preview="{{ url_for('main.preview_attachment', attachment_id=f.id, embed=1) }}"
+                 data-download="{{ url_for('main.download_attachment', attachment_id=f.id) }}">{{ f.label }}</a>
+              <div class="muted small">{{ f.original_name }} · {{ f.size_bytes | filesize }} · added {{ f.added_at | nice_date }}</div>
+            {% endif %}
+          </div>
+          <div class="factions">
+            {% if f.kind == 'file' %}
+            <a class="btn small ghost" href="{{ url_for('main.preview_attachment', attachment_id=f.id) }}" target="_blank"
+               data-preview="{{ url_for('main.preview_attachment', attachment_id=f.id, embed=1) }}"
+               data-download="{{ url_for('main.download_attachment', attachment_id=f.id) }}" data-label="{{ f.label }}">Preview</a>
+            <a class="btn small ghost" href="{{ url_for('main.download_attachment', attachment_id=f.id) }}">Download</a>
+            {% endif %}
+            <details class="inline-edit">
+              <summary class="btn small ghost">Rename</summary>
+              <form method="post" action="{{ url_for('main.attachment_action', attachment_id=f.id, action='label') }}">
+                <input name="label" value="{{ f.label }}"><button class="btn small">Save</button>
+              </form>
+            </details>
+            <form method="post" action="{{ url_for('main.attachment_action', attachment_id=f.id, action='remove') }}">
+              <button class="btn small ghost danger" title="Remove (can be restored)">Remove</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <form class="dropzone" method="post" enctype="multipart/form-data" action="{{ url_for('main.upload', app_id=app.id) }}">
+        <p><strong>Drop files here</strong> or <label class="link">choose files<input type="file" name="files" multiple hidden></label></p>
+        <p class="muted small">CVs, cover letters, emails, offer letters — PDF, Word, text, images…</p>
+        <div class="staged"></div>
+        <noscript><input name="labels" placeholder="Label"><button class="btn">Upload</button></noscript>
+        <button class="btn primary upload-btn" hidden>Upload</button>
+      </form>
+
+      <details class="add-link">
+        <summary>+ Add a link (portfolio, shared doc…)</summary>
+        <form class="row" method="post" action="{{ url_for('main.add_link', app_id=app.id) }}">
+          <input name="label" placeholder="Label, e.g. Portfolio">
+          <input name="url" placeholder="https://…" class="grow" required>
+          <button class="btn">Add link</button>
+        </form>
+      </details>
+
+      {% if removed_files %}
+      <details class="removed">
+        <summary class="muted small">{{ removed_files | length }} removed attachment{{ 's' if removed_files | length != 1 }}</summary>
+        <ul class="files">
+          {% for f in removed_files %}
+          <li><span class="ficon">🗑</span><div class="fmain">{{ f.label }} <span class="muted small">removed {{ f.deleted_at | nice_date }}</span></div>
+            <form method="post" action="{{ url_for('main.attachment_action', attachment_id=f.id, action='restore') }}"><button class="btn small">Restore</button></form>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="side-col">
+    <section class="card">
+      <h2>Status</h2>
+      <form class="status-form" method="post" action="{{ url_for('main.change_status', app_id=app.id) }}">
+        <select name="status">{% for s in STATUSES %}<option {{ 'selected' if app.status == s }}>{{ s }}</option>{% endfor %}</select>
+        <input type="date" name="changed_on" value="{{ today }}" aria-label="Date of change">
+        <input name="note" placeholder="Note (optional)">
+        <button class="btn primary">Update status</button>
+      </form>
+      <ol class="timeline">
+        {% for h in history | reverse %}
+        <li>
+          <span class="pill {{ h.status | status_class }}">{{ h.status }}</span>
+          <span class="when">{{ h.changed_on | nice_date }}</span>
+          {% if h.note %}<div class="small">{{ h.note }}</div>{% endif %}
+          <form method="post" action="{{ url_for('main.delete_history', app_id=app.id, entry_id=h.id) }}" data-confirm="Remove this history entry?">
+            <button class="x" title="Remove entry">×</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card" id="contacts">
+      <h2>Contacts</h2>
+      {% for c in contacts %}
+      <div class="contact">
+        <div class="cname">{{ c.name }}{% if c.role %} <span class="muted">· {{ c.role }}</span>{% endif %}</div>
+        {% if c.email %}<div><a href="mailto:{{ c.email }}">{{ c.email }}</a></div>{% endif %}
+        {% if c.phone %}<div><a href="tel:{{ c.phone }}">{{ c.phone }}</a></div>{% endif %}
+        {% if c.notes %}<div class="prewrap small">{{ c.notes }}</div>{% endif %}
+        <details class="inline-edit">
+          <summary class="muted small">Edit</summary>
+          <form class="stack" method="post" action="{{ url_for('main.update_contact', app_id=app.id, contact_id=c.id) }}">
+            <input name="name" value="{{ c.name }}" required>
+            <input name="role" value="{{ c.role }}" placeholder="Role">
+            <input name="email" value="{{ c.email }}" placeholder="Email">
+            <input name="phone" value="{{ c.phone }}" placeholder="Phone">
+            <textarea name="notes" rows="4" placeholder="Notes from calls / interviews">{{ c.notes }}</textarea>
+            <div class="row">
+              <button class="btn small">Save</button>
+              <button class="btn small ghost danger" formaction="{{ url_for('main.delete_contact', app_id=app.id, contact_id=c.id) }}" data-confirm-click="Delete this contact?">Delete</button>
+            </div>
+          </form>
+        </details>
+      </div>
+      {% endfor %}
+      <details class="add-contact" {{ 'open' if not contacts }}>
+        <summary>+ Add contact</summary>
+        <form class="stack" method="post" action="{{ url_for('main.add_contact', app_id=app.id) }}">
+          <input name="name" placeholder="Name *" required>
+          <input name="role" placeholder="Role, e.g. Recruiter / Hiring manager">
+          <input name="email" type="email" placeholder="Email">
+          <input name="phone" placeholder="Phone">
+          <textarea name="notes" rows="3" placeholder="Notes from calls / interviews"></textarea>
+          <button class="btn small">Add contact</button>
+        </form>
+      </details>
+    </section>
+  </aside>
+</div>
+<dialog class="viewer" aria-label="Attachment preview">
+  <header>
+    <button type="button" class="x nav" data-step="-1" title="Previous (←)">‹</button>
+    <strong class="viewer-title grow"></strong>
+    <span class="muted small viewer-count"></span>
+    <button type="button" class="x nav" data-step="1" title="Next (→)">›</button>
+    <a class="btn small viewer-tab" target="_blank">Open in new tab</a>
+    <a class="btn small viewer-download">Download</a>
+    <button type="button" class="x viewer-close" title="Close (Esc)" autofocus>×</button>
+  </header>
+  <iframe title="Attachment preview"></iframe>
+</dialog>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Job search{% endblock %}
+{% block content %}
+{% set here = request.full_path.rstrip('?') %}
+<div class="page-head">
+  <div>
+    <h1>Job search</h1>
+    <p class="subtitle">IT jobs across the UK, with those near you first.
+      {% if last_refresh %}Last refreshed {{ last_refresh | nice_date }} at {{ last_refresh[11:16] }}.{% else %}Not refreshed yet.{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn ghost" href="{{ url_for('search.sources') }}">Sources &amp; keys</a>
+    <form method="post" action="{{ url_for('search.refresh') }}">
+      <input type="hidden" name="next" value="{{ here }}">
+      <button class="btn primary" data-busy="Refreshing… (can take a minute)">Refresh listings</button>
+    </form>
+  </div>
+</div>
+
+{% if not has_area %}
+<div class="banner">
+  <span>Tell the app where you're looking, so jobs near you come first.</span>
+  <a class="btn small" href="{{ url_for('search.sources', _anchor='area') }}">Set your area</a>
+</div>
+{% elif missing_keys %}
+<div class="banner">
+  <span>Add free API keys for <strong>{{ missing_keys | join(' and ') }}</strong> to search the big UK job boards around your area.</span>
+  <a class="btn small" href="{{ url_for('search.sources') }}">Add keys</a>
+</div>
+{% endif %}
+
+<form class="filters" method="get" action="{{ url_for('search.page') }}" data-live>
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Filter by keyword: python, azure, data…" class="grow">
+  <select name="where" aria-label="Where">
+    {% for key, (label, _) in where_choices.items() %}<option value="{{ key }}" {{ 'selected' if filters.where == key }}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="work" aria-label="Work type">
+    <option value="">Permanent or contract</option>
+    <option value="permanent" {{ 'selected' if filters.work == 'permanent' }}>Permanent (incl. not stated)</option>
+    <option value="contract" {{ 'selected' if filters.work == 'contract' }}>Contract</option>
+  </select>
+  <select name="days" aria-label="Posted">
+    {% for key, label in day_choices.items() %}<option value="{{ key }}" {{ 'selected' if filters.days == key }}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="show" aria-label="Show">
+    <option value="active">Listings</option>
+    <option value="tracked" {{ 'selected' if filters.show == 'tracked' }}>Tracked</option>
+    <option value="dismissed" {{ 'selected' if filters.show == 'dismissed' }}>Dismissed</option>
+  </select>
+  <button class="btn" data-apply>Apply</button>
+  <span data-clear>{% if filtering %}<a class="btn ghost" href="{{ url_for('search.page', q='', show=filters.show if filters.show != 'active' else None) }}">Clear</a>{% endif %}</span>
+</form>
+
+{% if counts %}
+<p class="area-counts muted small">
+  {% for key in ['near', 'remote', 'uk', 'unknown'] if counts.get(key) %}
+    <span class="area-chip area-{{ key }}">{{ areas[key] }} <strong>{{ counts[key] }}</strong></span>
+  {% endfor %}
+  <span>· stored listings, before the filters above</span>
+</p>
+{% endif %}
+
+<div data-results>
+{% if rows %}
+<div class="table-wrap">
+<table class="apps results">
+  <thead>
+    <tr><th>Role</th><th>Company</th><th>Where</th><th>Pay</th><th>Type</th><th>Posted</th><th>Found on</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>
+        <a class="role" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>
+        {% if new_since is not none and r.first_seen > new_since and filters.show == 'active' %}<span class="tag new">new</span>{% endif %}
+        {% if r.description %}<div class="snippet">{{ r.description | truncate(180) }}</div>{% endif %}
+      </td>
+      <td>{{ r.company or '—' }}</td>
+      <td>
+        <span class="area-chip area-{{ r.area }}">{{ r.area_label }}</span>
+        {% if r.location and r.location | lower != r.area_label | lower %}<div class="muted small">{{ r.location | truncate(60) }}</div>{% endif %}
+      </td>
+      <td class="pay">
+        {% if r.day_rate %}{{ r.day_rate }}{% elif r.salary %}{{ r.salary }}{% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td class="nowrap">
+        {% if r.work_type == 'contract' %}Contract{% if r.ir35 %}<div class="muted small">{{ r.ir35 }} IR35</div>{% endif %}
+        {% elif r.work_type == 'permanent' %}Permanent{% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td class="nowrap">{{ (r.posted_on or r.first_seen) | short_date }}</td>
+      <td class="sites">
+        {% for key, link in r.links.items() %}<a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ r.source_names[loop.index0] }}</a>{{ ', ' if not loop.last }}{% endfor %}
+      </td>
+      <td class="row-actions">
+        {% if r.state == 'tracked' and r.application_id %}
+          <a class="btn small" href="{{ url_for('main.detail', app_id=r.application_id) }}">Open</a>
+        {% else %}
+          <form method="post" action="{{ url_for('search.track', result_id=r.id) }}">
+            <button class="btn small primary" data-busy="Adding…" title="Add to your applications as Saved">Track</button>
+          </form>
+          <form method="post" action="{{ url_for('search.dismiss', result_id=r.id) }}">
+            <input type="hidden" name="next" value="{{ here }}">
+            {% if r.state == 'dismissed' %}
+              <input type="hidden" name="undo" value="1"><button class="btn small ghost">Restore</button>
+            {% else %}
+              <button class="x" title="Dismiss: hide this listing for good" aria-label="Dismiss">×</button>
+            {% endif %}
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted small">{{ rows | length }} listing{{ 's' if rows | length != 1 }}, local first, then newest.</p>
+{% else %}
+<div class="empty">
+  {% if not last_refresh %}
+    <p>No listings yet. Refresh to fetch jobs from the sources you've switched on.</p>
+  {% elif filtering %}
+    <p>No listings match these filters.</p>
+    <a class="btn" href="{{ url_for('search.page', q='') }}">Clear filters</a>
+  {% elif filters.show != 'active' %}
+    <p>Nothing {{ filters.show }} yet.</p>
+  {% else %}
+    <p>No listings near you or remote right now. Try “Anywhere in the UK”, or refresh.</p>
+  {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

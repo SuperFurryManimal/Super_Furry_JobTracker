@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>Not found</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="{{ url_for('main.index') }}">Back to applications</a>
+</div>
+{% endblock %}

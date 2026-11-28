@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Board{% endblock %}
+{% block content %}
+{% set lanes_arg = '1' if lanes else '0' %}
+<div class="board-layout">
+  <div class="board-main">
+    <div class="home-head">
+      <h1>Pipeline</h1>
+      <div class="row">
+        <nav class="viewswitch" aria-label="Board rows">
+          <a href="{{ url_for('main.index', view='board', lanes='0', id=selected.id if selected else None) }}"{% if not lanes %} aria-current="page"{% endif %}>One board</a>
+          <a href="{{ url_for('main.index', view='board', lanes='1', id=selected.id if selected else None) }}"{% if lanes %} aria-current="page"{% endif %}>By role track</a>
+        </nav>
+        {{ m.view_switch(view) }}
+      </div>
+    </div>
+
+    <div class="board-scroll">
+      <div class="board" style="--cols: {{ board.columns | length }}">
+        <div class="board-row board-heads">
+          {% for s in board.columns %}
+          <div class="col-head"><span class="pill {{ s | status_class }}">{{ s }}</span><span class="count">{{ board.counts[s] }}</span></div>
+          {% endfor %}
+        </div>
+        {% for row in board.rows %}
+          {% if row.label %}<h2 class="lane-label">{{ row.label }}</h2>{% endif %}
+          <div class="board-row">
+            {% for s in board.columns %}
+            <div class="col" data-drop-status="{{ s }}">
+              {% for a in row.cells[s] %}
+              <a class="bcard{{ ' is-selected' if selected and selected.id == a.id }}" draggable="true"
+                 data-status="{{ a.status }}" data-status-url="{{ url_for('main.change_status', app_id=a.id) }}"
+                 href="{{ url_for('main.index', view='board', lanes=lanes_arg, id=a.id) }}">
+                <span class="bcard-title">{{ a.title }}{% if a.draft_id %} {{ m.ai_fit(a.fit_rating) }}{% endif %}</span>
+                <span class="muted small">{{ a.company }}</span>
+                <span class="chips">
+                  {%- if a.status == 'Saved' and a.days_left is not none and a.days_left >= 0 %}<span class="chip{{ ' warn' if a.days_left <= 7 }}">Closes {{ 'today' if a.days_left == 0 else ('in ' ~ m.days(a.days_left) if a.days_left <= 7 else a.deadline | short_date) }}</span>{% endif -%}
+                  <span class="chip{{ ' stale' if a.status != 'Saved' and a.days_in_stage >= chase_days }}">{{ 'Today' if a.days_in_stage == 0 else m.days(a.days_in_stage) }}</span>
+                  {%- if a.salary %}<span class="chip">{{ a.salary | truncate(22, True, '…') }}</span>{% endif -%}
+                </span>
+              </a>
+              {% else %}
+              <div class="col-empty">Drop here</div>
+              {% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="muted small">Drag a card to another column to change its status (dated today). Card ages turn amber after {{ chase_days }} days in one stage.
+      {% if board.closed %}<a href="{{ url_for('main.index', view='table', status='all', sort='status', direction='desc') }}">{{ board.closed }} closed</a> (rejected, not for me or archived) aren’t shown.{% endif %}</p>
+  </div>
+
+  {% if selected %}
+  {% set step = next_step(selected) %}
+  <aside class="board-panel card" aria-label="Selected application">
+    <div class="row between">
+      {{ m.pill(selected.status) }}
+      <a class="small" href="{{ url_for('main.index', view='board', lanes=lanes_arg) }}">Close</a>
+    </div>
+    <h2 class="panel-title">{{ selected.title }}</h2>
+    <p class="muted">{{ selected.company }}{% if selected.location %} · {{ selected.location }}{% endif %}</p>
+    <p class="next-step tone-{{ step.tone }}">{{ step.text }}</p>
+    <p><a class="btn small" href="{{ url_for('main.detail', app_id=selected.id) }}">Open full record</a>
+      {% if selected.advert_url %}<a class="btn small ghost" href="{{ selected.advert_url }}" target="_blank" rel="noopener noreferrer">Advert</a>{% endif %}</p>
+
+    <h3 class="lbl">Move to</h3>
+    <div class="row">
+      {% for s in board.columns + ['Rejected', 'Not for me'] if s != selected.status %}
+        {{ m.status_button(selected, s, ('→ ' if s in board.columns and board.columns.index(s) > (board.columns.index(selected.status) if selected.status in board.columns else -1) else '') ~ s) }}
+      {% endfor %}
+    </div>
+
+    <h3 class="lbl">History</h3>
+    <ol class="timeline">
+      {% for h in history | reverse %}
+      <li>{{ m.pill(h.status) }} <span class="when muted">{{ h.changed_on | nice_date }}</span>{% if h.note %}<span class="small">{{ h.note }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+
+    <h3 class="lbl">Remind me</h3>
+    <div class="row">
+      {{ m.snooze_button(selected, 3, "In 3 days", "btn small") }}
+      {{ m.snooze_button(selected, 7, "In a week", "btn small") }}
+      {% if step.action == 'followup' %}{{ m.post_button(url_for('main.follow_up', app_id=selected.id), "Log follow-up", "btn small primary") }}{% endif %}
+    </div>
+    {% if selected.snoozed %}<p class="muted small">Hidden from Today until {{ selected.snoozed_until | nice_date }}.</p>{% endif %}
+
+    <form class="stack" method="post" action="{{ url_for('main.save_notes', app_id=selected.id) }}">
+      <label for="board-notes" class="lbl">Notes</label>
+      <textarea id="board-notes" name="notes" rows="4">{{ selected.notes }}</textarea>
+      <input type="hidden" name="next" value="{{ request.full_path.rstrip("?") }}">
+      <button class="btn small">Save notes</button>
+    </form>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

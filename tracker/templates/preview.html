@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ att.label }} · Job Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="preview-page {{ 'embedded' if request.args.get('embed') }}">
+  {% if not request.args.get('embed') %}
+  <header class="preview-toolbar">
+    <a href="{{ url_for('main.detail', app_id=att.application_id) }}#attachments">← Back to application</a>
+    <strong class="grow">{{ att.label }}</strong>
+    <a class="btn small" href="{{ url_for('main.download_attachment', attachment_id=att.id) }}">Download</a>
+  </header>
+  {% endif %}
+
+  {% if kind == 'image' %}
+    <div class="preview-image"><img src="{{ url_for('main.open_attachment', attachment_id=att.id) }}" alt="{{ att.label }}"></div>
+
+  {% elif kind == 'text' %}
+    <pre class="preview-text">{{ text }}</pre>
+
+  {% elif kind == 'docx' %}
+    <article class="preview-doc">{{ document | safe }}</article>
+
+  {% elif kind in ('html', 'textutil') %}
+    <iframe class="preview-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"
+            src="{{ url_for('main.sandboxed_attachment', attachment_id=att.id) }}"></iframe>
+
+  {% elif kind == 'email' %}
+    <section class="email-head">
+      <h1>{{ email.subject }}</h1>
+      <dl>
+        <dt>From</dt><dd>{{ email['from'] }}</dd>
+        {% if email.to %}<dt>To</dt><dd>{{ email.to }}</dd>{% endif %}
+        {% if email.cc %}<dt>Cc</dt><dd>{{ email.cc }}</dd>{% endif %}
+        <dt>Date</dt><dd>{{ email.date }}</dd>
+      </dl>
+      {% if email.parts %}
+      <ul class="email-parts">
+        {% for p in email.parts %}
+        <li>📎 <a href="{{ url_for('main.email_part', attachment_id=att.id, index=p.index) }}" target="_blank">{{ p.filename }}</a>
+          <span class="muted small">{{ p.size | filesize }}</span>
+          <a class="muted small" href="{{ url_for('main.email_part', attachment_id=att.id, index=p.index, download=1) }}">download</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if email.has_html and email.has_remote_images and not remote %}
+      <p class="remote-note">Remote images are blocked so the sender can't tell you opened this.
+        <a href="{{ url_for('main.preview_attachment', attachment_id=att.id, embed=request.args.get('embed'), remote=1) }}">Load images</a></p>
+      {% endif %}
+    </section>
+    {% if email.has_html %}
+      <iframe class="preview-frame email-body" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"
+              src="{{ url_for('main.sandboxed_attachment', attachment_id=att.id) }}{{ '?remote=1' if remote }}"></iframe>
+    {% else %}
+      <div class="preview-text email-text">{{ email.text | linkify }}</div>
+    {% endif %}
+
+  {% else %}
+    <div class="empty">
+      <p>{{ problem or "There's no preview for this type of file." }}</p>
+      <p class="muted small">{{ att.original_name }} · {{ att.size_bytes | filesize }}</p>
+      <a class="btn primary" href="{{ url_for('main.download_attachment', attachment_id=att.id) }}">Download to open it</a>
+    </div>
+  {% endif %}
+</body>
+</html>

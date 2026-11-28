@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if app else 'New application' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Edit application' if app else 'New application' }}</h1>
+</div>
+{% if not app %}
+<form class="card import-box" method="get" action="{{ url_for('main.new_application') }}">
+  <label for="import_url"><strong>Start from a link</strong>
+    <span class="hint">Paste the advert's link and the details will be filled in for you to check.</span></label>
+  <div class="row">
+    <input id="import_url" name="import_url" value="{{ import_url or '' }}" placeholder="https://…" class="grow"
+           {{ 'autofocus' if not import_url }} required>
+    <button class="btn primary" data-busy="Fetching…">Fetch details</button>
+  </div>
+  <p class="hint">Tip: drag
+    <a class="bookmarklet" title="Drag me to your bookmarks bar"
+       href="javascript:location.href='{{ url_for('main.new_application', _external=True) }}?import_url='+encodeURIComponent(location.href)">+ Job Tracker</a>
+    to your bookmarks bar, then click it while viewing any advert to send it here.</p>
+</form>
+{% if existing %}
+<div class="banner warn">
+  <span>You already have this advert saved:
+    <a href="{{ url_for('main.detail', app_id=existing.id) }}">{{ existing.title }} — {{ existing.company }}</a>
+    ({{ existing.status }}{{ ', in Trash' if existing.deleted_at }}).</span>
+</div>
+{% endif %}
+{% endif %}
+<form class="card form" method="post"
+      action="{{ url_for('main.update_application', app_id=app.id) if app else url_for('main.create_application') }}">
+  <div class="grid two">
+    <label>Job title *<input name="title" value="{{ form.title or '' }}" required autofocus></label>
+    <label>Company *<input name="company" value="{{ form.company or '' }}" required></label>
+    <label>Location<input name="location" value="{{ form.location or '' }}" placeholder="e.g. London (hybrid)"></label>
+    <label>Salary / range<input name="salary" value="{{ form.salary or '' }}" placeholder="optional"></label>
+    <label>Source
+      <input name="source" value="{{ form.source or '' }}" list="sources" placeholder="LinkedIn, company site, recruiter…">
+      <datalist id="sources">{% for s in SOURCES %}<option value="{{ s }}">{% endfor %}</datalist>
+    </label>
+    <label>Advert link<input name="advert_url" value="{{ form.advert_url or '' }}" type="text" inputmode="url" placeholder="https://…"></label>
+  </div>
+
+  <div class="grid three">
+    {% if not app %}
+    <label>Current status
+      <select name="status">{% for s in STATUSES %}<option {{ 'selected' if (form.status or 'Saved') == s }}>{{ s }}</option>{% endfor %}</select>
+    </label>
+    <label>Status date<input type="date" name="status_date" value="{{ form.status_date or today }}"></label>
+    {% endif %}
+    <label>Date applied<input type="date" name="date_applied" value="{{ form.date_applied or '' }}"></label>
+    <label>Closing date<input type="date" name="deadline" value="{{ form.deadline or '' }}"></label>
+  </div>
+  {% if app %}<p class="muted small">Status is changed from the application page so each change is logged in the history.</p>{% endif %}
+
+  <label>Job description
+    <span class="hint">Paste the full advert text — it's kept here even if the advert is taken down.</span>
+    <textarea name="job_description" rows="14">{{ form.job_description or '' }}</textarea>
+  </label>
+  <label>Notes<textarea name="notes" rows="5">{{ form.notes or '' }}</textarea></label>
+
+  <div class="actions">
+    <button class="btn primary">{{ 'Save changes' if app else 'Save application' }}</button>
+    <a class="btn ghost" href="{{ url_for('main.detail', app_id=app.id) if app else url_for('main.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

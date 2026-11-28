@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% macro sort_th(key, label) -%}
+  {%- set active = filters.sort == key -%}
+  {%- set next_dir = 'asc' if active and filters.direction != 'asc' else 'desc' -%}
+  <th class="sortable{% if active %} sorted{% endif %}">
+    <a href="{{ url_with(sort=key, direction=next_dir) }}">{{ label }}
+      {%- if active %} <span class="arrow">{{ '▲' if filters.direction == 'asc' else '▼' }}</span>{% endif %}</a>
+  </th>
+{%- endmacro %}
+{% block content %}
+
+{% if has_examples %}
+<div class="banner">
+  <span>You're looking at <strong>example records</strong> so you can see how things fit together.</span>
+  <form method="post" action="{{ url_for('main.clear_examples') }}" data-confirm="Remove all example records and their files?">
+    <button class="btn small">Remove examples</button>
+  </form>
+</div>
+{% endif %}
+
+{% import "_macros.html" as m with context %}
+<div class="home-head">
+  <h1>All applications</h1>
+  {{ m.view_switch(view) }}
+</div>
+
+<form class="filters" method="get" action="{{ url_for('main.index') }}" data-live>
+  <input type="hidden" name="view" value="table">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search title, company, description, notes…" class="grow" autofocus>
+  <select name="status" aria-label="Status">
+    <option value="">All except archived</option>
+    <option value="all" {{ 'selected' if filters.status == 'all' }}>All incl. archived</option>
+    <option value="active" {{ 'selected' if filters.status == 'active' }}>Active (applied → offer)</option>
+    {% for s in STATUSES %}<option {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="fit" aria-label="Claude fit">
+    <option value="">Any fit</option>
+    <option value="good+" {{ 'selected' if filters.fit == 'good+' }}>Strong or Good fit</option>
+    {% for r in FIT_RATINGS %}<option value="{{ r }}" {{ 'selected' if filters.fit == r }}>{{ r }} fit</option>{% endfor %}
+    <option value="rated" {{ 'selected' if filters.fit == 'rated' }}>Analysed by Claude</option>
+    <option value="unrated" {{ 'selected' if filters.fit == 'unrated' }}>Not analysed yet</option>
+  </select>
+  <input name="company" value="{{ filters.company }}" placeholder="Company" list="companies" aria-label="Company">
+  <datalist id="companies">{% for c in companies %}<option value="{{ c }}">{% endfor %}</datalist>
+  <span class="daterange">
+    <select name="date_field" aria-label="Date to filter on">
+      <option value="added">Added</option>
+      <option value="applied" {{ 'selected' if filters.date_field == 'applied' }}>Applied</option>
+    </select>
+    <input type="date" name="date_from" value="{{ filters.date_from }}" aria-label="From">
+    <span class="muted">to</span>
+    <input type="date" name="date_to" value="{{ filters.date_to }}" aria-label="To">
+  </span>
+  {% if filters.sort %}<input type="hidden" name="sort" value="{{ filters.sort }}"><input type="hidden" name="direction" value="{{ filters.direction }}">{% endif %}
+  <button class="btn" data-apply>Apply</button>
+  <span data-clear>{% if filtering %}<a class="btn ghost" href="{{ url_for('main.index', view='table', q='') }}">Clear</a>{% endif %}</span>
+</form>
+
+<div data-results>
+{% if apps %}
+<div class="table-wrap">
+<table class="apps">
+  <thead>
+    <tr>
+      {{ sort_th('title', 'Role') }}
+      {{ sort_th('company', 'Company') }}
+      <th>Location</th>
+      <th>Site</th>
+      {{ sort_th('status', 'Status') }}
+      {{ sort_th('fit', 'Fit') }}
+      {{ sort_th('added', 'Added') }}
+      {{ sort_th('applied', 'Applied') }}
+      {{ sort_th('deadline', 'Closes') }}
+    </tr>
+  </thead>
+  <tbody>
+  {% for a in apps %}
+    <tr data-href="{{ url_for('main.detail', app_id=a.id) }}">
+      <td>
+        <a class="role" href="{{ url_for('main.detail', app_id=a.id) }}">{{ a.title }}</a>
+        {% if a.attachment_count %}<span class="clip" title="{{ a.attachment_count }} attachment(s)">📎{{ a.attachment_count }}</span>{% endif %}
+        {% if a.is_example %}<span class="tag">example</span>{% endif %}
+        {% if a.snippet %}<div class="snippet">{{ a.snippet | snippet }}</div>{% endif %}
+      </td>
+      <td>{{ a.company }}</td>
+      <td class="muted">{{ a.location }}</td>
+      <td class="site">
+        {% set site = a.advert_url | site_name %}
+        {% if site %}<a href="{{ a.advert_url }}" target="_blank" rel="noopener noreferrer" title="Open the advert{{ ' · ' ~ a.source if a.source }}">{{ site }}</a>
+        {% elif a.source %}<span class="muted">{{ a.source }}</span>{% endif %}
+      </td>
+      <td><span class="pill {{ a.status | status_class }}">{{ a.status }}</span></td>
+      <td class="nowrap">{% if a.has_ai_draft %}{{ m.ai_fit(a.fit_rating) }}{% endif %}</td>
+      <td class="nowrap">{{ a.date_added | short_date }}</td>
+      <td class="nowrap">{{ a.date_applied | short_date }}</td>
+      <td class="nowrap">
+        {% set days = a.deadline | days_until %}
+        {% if a.deadline %}<span class="{{ 'soon' if days is not none and 0 <= days <= 7 and a.status == 'Saved' }}">{{ a.deadline | short_date }}</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted small">{{ apps | length }} application{{ 's' if apps | length != 1 }}{% if trash_count %} · <a href="{{ url_for('main.trash') }}">{{ trash_count }} in Trash</a>{% endif %}</p>
+{% else %}
+<div class="empty">
+  {% if filtering %}
+    <p>No applications match these filters.</p>
+    <a class="btn" href="{{ url_for('main.index', view='table', q='') }}">Clear filters</a>
+  {% else %}
+    <p>No applications yet.</p>
+    <a class="btn primary" href="{{ url_for('main.new_application') }}">Add your first one</a>
+  {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

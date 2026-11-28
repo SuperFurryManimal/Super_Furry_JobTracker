@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Python.org Jobs Feed</title><link>https://www.python.org/jobs/</link><description>Python jobs from Python.org</description><atom:link href="https://www.python.org/jobs/feed/rss/" rel="self"/><language>en-us</language><lastBuildDate>Thu, 12 Nov 2026 00:35:40 +0000</lastBuildDate><item><title>Senior Python Developer, Eliassen Group</title><link>https://www.python.org/jobs/8206/</link><description>Denver, US
+&lt;p&gt;This is a remote Senior Python Developer role building and operating components of a SaaS risk and compliance AI platform, with work spanning data ingestion, storage, search, cloud deployment, modernization, and production support.&lt;/p&gt;
+&lt;p&gt;Responsibilities:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;Design, develop, and maintain Python services and data pipelines on Linux.&lt;/li&gt;
+&lt;li&gt;Ingest, normalize, and query large, messy datasets.&lt;/li&gt;
+&lt;li&gt;Implement and optimize data models in PostgreSQL or similar relational databases.&lt;/li&gt;
+&lt;li&gt;Build and tune search functionality with Elasticsearch or comparable tools.&lt;/li&gt;
+&lt;li&gt;Deploy and operate AWS workloads across services including Lambda, ECS, EC2, RDS, SQS, S3, Route 53, and core networking.&lt;/li&gt;
+&lt;li&gt;Manage components end to end, including code, testing and validation, dependencies, and deployment strategies.&lt;/li&gt;
+&lt;li&gt;Help modernize the screening platform while maintaining production stability.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Must:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;Willing and able to work on a W-2 basis.&lt;/li&gt;
+&lt;li&gt;At least 5 years of industry experience.&lt;/li&gt;
+&lt;li&gt;Strong experience with Python and Linux.&lt;/li&gt;
+&lt;li&gt;Proven ability to ingest, store, and query messy, large-scale data.&lt;/li&gt;
+&lt;li&gt;Experience with PostgreSQL or another SQL relational database.&lt;/li&gt;
+&lt;li&gt;Familiarity with Elasticsearch or another NoSQL search engine.&lt;/li&gt;
+&lt;li&gt;Hands-on AWS experience with Lambda, ECS, EC2, RDS, SQS, S3, Route 53, and networking concepts.&lt;/li&gt;
+&lt;li&gt;Initiative in independent or self-managed projects; adaptable, self-motivated, and curious, with startup experience preferred.&lt;/li&gt;
+&lt;li&gt;Nice to have: experience with NER, NLP, modeling, machine learning, or agent frameworks such as LangGraph.&lt;/li&gt;
+&lt;/ul&gt;
+</description><guid>https://www.python.org/jobs/8206/</guid></item>
+<item><title>Data/ML Engineer (Python), Odette Technologies</title><link>https://www.python.org/jobs/8205/</link><description>Remote / Hybrid, North Carolina, USA
+&lt;p&gt;Odette is hiring its first Data/ML Engineer to own the data science behind the platform. You'll turn large volumes of messy, multilingual open-source information into data that users can rely on.&lt;/p&gt;
+&lt;p&gt;Python is the core of this role. You'll build entity resolution, information extraction, and evaluation pipelines in Python, working hands-on with large language models.
+Responsibilities:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;Build entity resolution so the same people, places, and organizations are recognized across messy, multilingual sources&lt;/li&gt;
+&lt;li&gt;Own the pipeline that turns open-source reporting into structured, connected data&lt;/li&gt;
+&lt;li&gt;Design and evaluate models that measure information quality and reliability&lt;/li&gt;
+&lt;li&gt;Build evaluation and testing that hold up against low-quality or adversarial inputs&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Full-time. Hybrid (NC) or remote, East Coast-based.&lt;/p&gt;
+&lt;p&gt;To apply, email your resume to &lt;a class="reference external" href="mailto:careers@odettetechnologies.com" rel="noopener noreferrer"&gt;careers@odettetechnologies.com&lt;/a&gt; with "Python.org - Data/ML Engineer" in the subject line.&lt;/p&gt;
+
+&lt;ul class="simple"&gt;
+&lt;li&gt;US citizen able to obtain a security clearance (existing clearance a plus)&lt;/li&gt;
+&lt;li&gt;East Coast-based&lt;/li&gt;
+&lt;li&gt;Experience in entity resolution, information extraction, or NLP on messy real-world text&lt;/li&gt;
+&lt;li&gt;Strong statistical and evaluation fundamentals&lt;/li&gt;
+&lt;li&gt;Strong Python; hands-on experience with large language models&lt;/li&gt;
+&lt;li&gt;OSINT, multilingual, or defense and intelligence data experience a strong plus&lt;/li&gt;
+&lt;/ul&gt;
+</description><guid>https://www.python.org/jobs/8205/</guid></item>
+<item><title>Backend Software Engineering, UNICEF</title><link>https://www.python.org/jobs/8195/</link><description>Remote, Remote
+&lt;p&gt;Connectivity Credits is moving from MVP and pilots to a production-grade platform that supports multiple countries, internet providers, measurement systems and funding models. We're looking for a backend engineer to add dedicated capacity for that move.&lt;/p&gt;
+&lt;p&gt;You will:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;Design, build, test and deploy backend services and APIs in Python (TypeScript also used)&lt;/li&gt;
+&lt;li&gt;Build event-driven workflows and rules, e.g. turning measured connectivity performance into credits&lt;/li&gt;
+&lt;li&gt;Integrate with measurement systems, partners and other platforms&lt;/li&gt;
+&lt;li&gt;Own software quality: automated tests, CI/CD, deployment and operations&lt;/li&gt;
+&lt;li&gt;Apply secure development practices&lt;/li&gt;
+&lt;li&gt;Document your work and collaborate closely with the product and tech team, who set the architecture&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Most of the work is greenfield, with existing MVPs and prototypes as a starting point. You'll work independently once direction is agreed.&lt;/p&gt;
+&lt;p&gt;This is a 6-month consultancy (contract), fully remote. Apply by 12 November 2026 via UNICEF's careers site with a CV, a cover letter (max 2 pages) and a financial proposal (template on the posting).&lt;/p&gt;
+
+&lt;p&gt;Required:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;3+ years of professional software development, mostly hands-on backend&lt;/li&gt;
+&lt;li&gt;Backend services and APIs in Python and/or TypeScript&lt;/li&gt;
+&lt;li&gt;Distributed or service-oriented systems: async processing, retries, idempotency, failure handling&lt;/li&gt;
+&lt;li&gt;REST APIs, JSON integrations and relational data modelling&lt;/li&gt;
+&lt;li&gt;Containers, CI/CD and automated testing&lt;/li&gt;
+&lt;li&gt;Secure development: authentication, authorization, input validation, secrets management, least privilege&lt;/li&gt;
+&lt;li&gt;Bachelor's degree in computer science, software engineering, IT or a related field&lt;/li&gt;
+&lt;li&gt;Fluent English (another UN language is a plus)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Nice to have:&lt;/p&gt;
+&lt;ul class="simple"&gt;
+&lt;li&gt;Apache Kafka or other event streaming platforms&lt;/li&gt;
+&lt;li&gt;Rule engines or workflow engines&lt;/li&gt;
+&lt;li&gt;Java&lt;/li&gt;
+&lt;li&gt;Blockchain / Web3 systems&lt;/li&gt;
+&lt;/ul&gt;
+</description><guid>https://www.python.org/jobs/8195/</guid></item>
+</channel></rss>

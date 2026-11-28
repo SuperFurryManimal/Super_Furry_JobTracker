@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Import from email{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Import from email</h1></div>
+
+{% if not configured %}
+<section class="card narrow setup">
+  <h2>Connect your email</h2>
+  <p>The app reads your recent emails directly from Gmail, read-only, to find application confirmations,
+     interview invitations and rejections. Nothing is marked as read, moved or deleted, and your email never goes
+     anywhere except between Gmail and this laptop.</p>
+  <ol class="steps">
+    <li>Make sure <strong>2-Step Verification</strong> is on for your Google account.</li>
+    <li>Create an <strong>App Password</strong> at
+      <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>
+      (call it "Job Tracker"). Google shows a 16-letter code.</li>
+    <li>Enter your address and that code below. It's checked with Gmail, then stored in {{ SECRET_STORE }}, not in the app's data folder.</li>
+  </ol>
+  <form class="stack" method="post" action="{{ url_for('email.save_settings') }}">
+    <label>Email address<input name="address" type="email" value="{{ acct.address }}" required autocomplete="username"></label>
+    <label>App Password<input name="password" type="password" required autocomplete="current-password" placeholder="xxxx xxxx xxxx xxxx"></label>
+    <details><summary class="muted small">Not Gmail?</summary>
+      <label>IMAP server<input name="host" value="{{ acct.host }}" placeholder="imap.gmail.com"></label>
+      <p class="muted small">Any provider with IMAP works, e.g. outlook.office365.com, imap.mail.me.com (iCloud), imap.fastmail.com.</p>
+    </details>
+    {% if not keychain_available %}<p class="flash error">No password store is available on this computer. Set the JOBTRACKER_MAIL_PASSWORD environment variable instead.</p>{% endif %}
+    <div><button class="btn primary" data-busy="Checking…">Connect</button></div>
+  </form>
+</section>
+
+{% else %}
+<section class="card scanbar">
+  <form class="row" method="post" action="{{ url_for('email.scan') }}">
+    <span>Look through the last</span>
+    <input name="days" type="number" min="1" max="90" value="10" class="days" aria-label="Days">
+    <span>days of <strong>{{ acct.address }}</strong></span>
+    <button class="btn primary" data-busy="Scanning… (can take a minute)">Scan email</button>
+  </form>
+  <div class="muted small">
+    {% if acct.last_scan %}Last scanned {{ acct.last_scan | nice_date }} at {{ acct.last_scan[11:16] }}. {% endif %}
+    Emails you've already imported or dismissed are skipped.
+    <form class="inline" method="post" action="{{ url_for('email.forget') }}" data-confirm="Disconnect this email account and delete the saved App Password?">
+      <button class="linklike">Disconnect</button>
+    </form>
+  </div>
+</section>
+
+{% if rows %}
+<form method="post" action="{{ url_for('email.apply') }}" class="review">
+  <p class="muted">Check what was found. Untick anything that's wrong, and fix the company or job title if needed.
+     The original email is attached to each record. <strong>Unticked emails won't be suggested again.</strong></p>
+  {% for c, p in rows %}
+  <div class="card candidate {{ 'is-none' if p.action == 'none' }}">
+    <label class="pick">
+      <input type="checkbox" name="pick" value="{{ c.id }}" {{ 'checked' if p.checked }} {{ 'disabled' if p.action == 'none' }}>
+    </label>
+    <div class="cbody">
+      <div class="chead">
+        <span class="pill {{ p.status | status_class }}">{{ {'confirmation': 'Applied', 'rejection': 'Rejection', 'interview': 'Interview'}[c.kind] }}</span>
+        <strong>{{ c.subject or '(no subject)' }}</strong>
+      </div>
+      <div class="muted small">{{ c.sender }} · {{ c.received_at | nice_date }}</div>
+      <div class="action">{{ p.summary }}
+        {% if p.match %} — <a href="{{ url_for('main.detail', app_id=p.match.id) }}" target="_blank">{{ p.match.title }} at {{ p.match.company }}</a>{% endif %}
+      </div>
+      {% if p.action == 'create' %}
+      <div class="grid two fields">
+        <label>Company<input name="company_{{ c.id }}" value="{{ c.company }}" placeholder="Company not found — type it"></label>
+        <label>Job title<input name="title_{{ c.id }}" value="{{ c.title }}" placeholder="Job title not found — type it"></label>
+      </div>
+      {% if c.location %}<div class="small">Location: {{ c.location }}</div>{% endif %}
+      {% endif %}
+      {% if c.advert_url %}<div class="small">Advert: <a href="{{ c.advert_url }}" target="_blank" rel="noopener noreferrer">{{ c.advert_url }}</a>
+        {% if p.action == 'create' %}<span class="muted">(details and the job description will be fetched from it)</span>{% endif %}</div>{% endif %}
+      <details><summary class="muted small">Show email</summary><div class="jd small">{{ c.body_text }}</div></details>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="actions sticky">
+    <button class="btn primary" data-busy="Importing…">Import ticked</button>
+    <span class="muted small">Anything left unticked is dismissed.</span>
+  </div>
+</form>
+{% else %}
+<div class="empty"><p>Nothing waiting for review. Click <strong>Scan email</strong> to look for new job emails.</p></div>
+{% endif %}
+{% endif %}
+{% endblock %}

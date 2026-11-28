@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Trash{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Trash</h1></div>
+<p class="muted">Applications you've moved here are hidden from the main list but kept with all their files. Restore them any time.</p>
+{% if apps %}
+<div class="table-wrap">
+<table class="apps">
+  <thead><tr><th>Role</th><th>Company</th><th>Status</th><th>Moved to Trash</th><th></th></tr></thead>
+  <tbody>
+  {% for a in apps %}
+    <tr>
+      <td><a class="role" href="{{ url_for('main.detail', app_id=a.id) }}">{{ a.title }}</a></td>
+      <td>{{ a.company }}</td>
+      <td><span class="pill {{ a.status | status_class }}">{{ a.status }}</span></td>
+      <td class="nowrap">{{ a.deleted_at | nice_date }}</td>
+      <td class="row end">
+        <form method="post" action="{{ url_for('main.restore_application', app_id=a.id) }}"><button class="btn small">Restore</button></form>
+        <form method="post" action="{{ url_for('main.delete_forever', app_id=a.id) }}"
+              data-confirm="Permanently delete “{{ a.title }}” at {{ a.company }} and ALL its attached files? This cannot be undone.">
+          <button class="btn small ghost danger">Delete forever</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><p>Trash is empty.</p></div>
+{% endif %}
+{% endblock %}
