@@ -67,6 +67,9 @@ def fake_client(stop_reason="end_turn", text=json.dumps(RESULT), calls=None, usa
 class ClaudeTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        # Registered first, so it runs last: after every connection below is closed (Windows can't
+        # delete a database file that's still open).
+        self.addCleanup(shutil.rmtree, self.tmp)
         self.data = self.tmp / "data"
         self.flask_app = create_app(self.data, seed_if_new=False)
         self.flask_app.config["AI_RUN_INLINE"] = True  # drafts finish within the request; see test_background_draft
@@ -89,11 +92,10 @@ class ClaudeTest(unittest.TestCase):
         self.fetches += 1
         return 0.8, "2026-11-10"
 
-    def tearDown(self):
-        shutil.rmtree(self.tmp)
-
     def conn(self):
-        return db.connect(self.data / "tracker.db")
+        conn = db.connect(self.data / "tracker.db")
+        self.addCleanup(conn.close)
+        return conn
 
     def create(self, **fields):
         base = {"title": "Platform Engineer", "company": "Acme Rockets", "location": "Leeds",
