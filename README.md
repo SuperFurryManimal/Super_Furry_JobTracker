@@ -16,6 +16,8 @@ It also has a Today list of what needs doing, a drag-and-drop board, job search 
 
 ---
 
+**New to this?** Read the illustrated [Getting Started guide (PDF)](docs/Job-Tracker-Getting-Started.pdf): installing on Windows and Mac, everyday use, and setting up Claude, step by step.
+
 ## Install
 
 ### Windows (no setup needed)
@@ -198,7 +200,7 @@ Nothing changes until you've reviewed it.
 Claude can compare a job description with your resume and write first drafts for you to finish.
 
 **One-off setup:** click **Claude** in the top bar.
-1. Paste an Anthropic API key from [console.anthropic.com](https://console.anthropic.com/settings/keys). It's stored in your computer's password store. The `ANTHROPIC_API_KEY` environment variable works too.
+1. Paste an Anthropic API key from [platform.claude.com](https://platform.claude.com/settings/keys). It's stored in your computer's password store. The `ANTHROPIC_API_KEY` environment variable works too.
 2. Add your **career documents**. You can add as many files as you like: your current resume, older versions, a LinkedIn profile export, a list of projects. Claude reads all of them together. PDFs are transcribed by Claude, at a small cost each; Word (.docx) and text files are read on your computer for free (on a Mac, Pages and RTF too). Open any document on the page to check or correct its text.
 3. Optionally, paste a **master resume**. If there is one, Claude uses it as the starting point for each tailored resume and treats the documents as extra material. You can also add **background notes**: achievements, numbers and projects that aren't written down anywhere, plus preferences such as "UK English, two pages max".
 

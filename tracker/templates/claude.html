@@ -25,7 +25,7 @@
       </form></div>
   {% else %}
     <ol class="steps">
-      <li>Sign in at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>,
+      <li>Sign in at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>,
           add some credit under Billing, and create an API key (call it "Job Tracker").</li>
       <li>Paste it below. It's stored in {{ SECRET_STORE }}, not in the app's data folder.</li>
     </ol>
@@ -111,7 +111,7 @@
   <p class="muted">Nothing yet. Each request to Claude is listed here with what it cost.</p>
   {% endif %}
   <p class="muted small">Anthropic bills in US dollars, from the credit you add at
-     <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">console.anthropic.com</a>.
+     <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">platform.claude.com</a>.
      These figures are estimates worked out from list prices and the token counts Anthropic reports for each request.
      The Console's Usage page is the exact record.
      {% set r = fx_rate() %}Pounds use {% if r.date %}the European Central Bank rate from {{ r.date | nice_date }} ($1 = £{{ '%.4f' | format(r.rate) }}),
